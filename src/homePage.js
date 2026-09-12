@@ -52,19 +52,16 @@ async function checkUserSession() {
         return sessionData.session;
     }
 
-    if (profile?.status === true) {
+    if (profile?.status === false) {
         await supabaseClient.auth.signOut();
-        alert("Account Currently Disabled");
+        alert("Account is currently Deactivated\n\nEmail: jobparado06@gmail.com with the subject Account Reactivation Webtalk for account to be active again");
         window.location.replace(LOGIN_PAGE_URL);
         return null;
     }
 
-    subscribeToPresence();
+
     return sessionData.session;
 }
-
-
-
 
 async function createProfileRow(session) {
     const user = session.user;
@@ -87,6 +84,7 @@ async function createProfileRow(session) {
                 id: user.id,
                 email: user.email ?? null,
                 username: username,
+                status: true,
             }
         );
 
@@ -95,7 +93,7 @@ async function createProfileRow(session) {
     }
 }
 
-async function logOut() {
+export async function logOut() {
     const { error } = await supabaseClient.auth.signOut({ scope: "local" });
 
     if (error) {
@@ -178,6 +176,20 @@ async function getConnectedUserIds() {
     });
 
     return connectedIds;
+}
+
+async function isUserActive(userId) {
+    const { data: profile, error } = await supabaseClient
+        .from("profiles")
+        .select("status")
+        .eq("id", userId)
+        .maybeSingle();
+
+    if (error || !profile) {
+        return false;
+    }
+
+    return profile.status === true;
 }
 
 async function loadUsers() {
@@ -284,49 +296,67 @@ function showPopUp(text) {
 }
 
 async function fetchFriendRequests() {
+    // No logged-in user means there is nothing to load.
     if (!currentUuid) {
         return [];
     }
 
+    // Get friend requests involving the current user.
     const { data: requests, error: requestsError } = await supabaseClient
         .from("friends")
         .select("id, user_id, friend_id, status, created_at")
         .or(`user_id.eq.${currentUuid},friend_id.eq.${currentUuid}`)
         .order("created_at", { ascending: false });
 
+    // Stop if the request failed.
     if (requestsError) {
         console.error("Failed to fetch friend requests:", requestsError.message);
         showPopUp(`Failed to load friend requests: ${requestsError.message}`);
         return [];
     }
 
+    // No friends or requests found.
     if (!requests || requests.length === 0) {
         return [];
     }
 
+    // Collect the IDs of everyone in the friend relationships.
     const uniqueUserIds = [...new Set(
-        requests.flatMap((requestRow) => [requestRow.user_id, requestRow.friend_id])
+        requests.flatMap((requestRow) => [
+            requestRow.user_id,
+            requestRow.friend_id
+        ])
     )];
 
+    // Get usernames for those users.
     const { data: profileRows, error: profilesError } = await supabaseClient
         .from("profiles")
         .select("id, username")
         .in("id", uniqueUserIds);
 
+    // Stop if the profile lookup failed.
     if (profilesError) {
         console.error("Failed to fetch usernames:", profilesError.message);
         showPopUp(`Failed to load usernames: ${profilesError.message}`);
         return [];
     }
 
+    // Make a lookup table so we can find a username using a user ID.
     const usernameById = new Map(
-        (profileRows || []).map((profile) => [profile.id, profile.username])
+        (profileRows || []).map((profile) => [
+            profile.id,
+            profile.username
+        ])
     );
 
+    // Add the sender and receiver usernames to each request.
+    // Deactivated users are intentionally kept here so old chats remain visible.
     return requests.map((requestRow) => ({
         ...requestRow,
-        sender_username: usernameById.get(requestRow.user_id) || "Unknown user",
-        receiver_username: usernameById.get(requestRow.friend_id) || "Unknown user",
+        sender_username:
+            usernameById.get(requestRow.user_id) || "Unknown user",
+        receiver_username:
+            usernameById.get(requestRow.friend_id) || "Unknown user",
     }));
 }
 
@@ -701,6 +731,10 @@ btnSentMessage.addEventListener("click", (event) => {
 });
 
 async function sendMessage() {
+    if (!currentChatUuid || !(await isUserActive(currentChatUuid))) {
+        showPopUp("This user account is currently deactivated, Cannot send message or files");
+        return;
+    }
 
     if (userMessage.value && userMessage.value.trim().length > 0) {
         const actualMessage = userMessage.value;
@@ -746,7 +780,9 @@ function addLongPressListener(element) {
                     .from('messages')
                     .select('type,file_name,storage_path')
                     .eq('id', messageId)
-                    .single()               
+                    .single() 
+                    
+                showPopUp("Message Successfully deleted");
 
                 if (error || !messages) {
                     console.error("Error loading message:", error?.message || "Message not found");
@@ -1148,6 +1184,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     if (session) {
         await createProfileRow(session);
+        subscribeToPresence();
         await loadCurrentUserProfile();
 
         await loadUsers();
@@ -1262,14 +1299,19 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         try {
             const compressedFile = await imageCompression(file, options);
-
-            uploadFile(compressedFile, customType)
+            await uploadFile(compressedFile, customType)
         } catch (error) {
-            throw error;
+            console.error("Image upload failed:", error);
+            showPopUp("Image upload failed.");
         }
     }
 
     async function uploadFile(file, customType) {
+        if (!currentChatUuid || !(await isUserActive(currentChatUuid))) {
+            showPopUp("This user account is currently deactivated, Cannot send message or files");
+            return;
+        }
+
         const fileName = file.name.toLowerCase();
         const filePath = `uploads/${Date.now()}-${file.name}`;
 
@@ -1282,8 +1324,6 @@ document.addEventListener("DOMContentLoaded", async () => {
             console.error("Upload Error:", uploadError.message);
             return;
         }
-
-        showPopUp("File Has Been Sent.");
 
         const { data, error: insertError } = await supabaseClient
             .from('messages')
@@ -1301,7 +1341,12 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         if (insertError) {
             console.error("Upload Error:", insertError.message);
+            showPopUp("File message failed to save.");
+            return;
         }
+
+
+        showPopUp("File Has Been Sent.");
     }
 
 

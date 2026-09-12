@@ -1,12 +1,12 @@
 import { supabaseClient } from "../config/supabaseClient.js";
-import { loadCurrentUserProfile } from "../homePage.js"
+import { loadCurrentUserProfile, logOut } from "../homePage.js";
 
 
 let isUpdatingUsername = false;
 
 function showPopUp(text) {
     const myDiv = document.getElementById("container-top");
-    myDiv.textContent = ""; 
+    myDiv.textContent = "";
 
 
     const alertDiv = document.createElement("div");
@@ -75,28 +75,50 @@ if (deletetBtn) {
             return;
         }
 
-        const message = prompt("Why are u closing or deleting ur account?");
+        const message = prompt("Why are u deactivating ur account?");
 
-        if (!message || !message.trim()) {
-            showPopUp("Account Deletion Request cancelled.");
+        if (message === null) {
+            showPopUp("Account Deletion Cancelled");
             return;
-        }
-
-        const { error } = await supabaseClient
-            .from("account deletion requests")
-            .insert({
-                user_id: userData.user.id,
-                user_email: userData.user.email,
-                message: message.trim()
-            });
-
-        if (error) {
-            showPopUp("Error sending message.");
-            console.error("Support insert error:", error.message);
+        } else if (message === "") {
+            showPopUp("Message cannot be empty");
             return;
-        }
+        } else {
 
-        showPopUp("Account Deletion Submitted.");
+            if (message.length < 3) {
+                showPopUp("Please state at least 3 or more character of why are deactivating your account");
+                return;
+            }
+
+            const { error } = await supabaseClient
+                .from("account deactivation requests")
+                .insert({
+                    user_id: userData.user.id,
+                    user_email: userData.user.email,
+                    message: message.trim()
+                });
+
+            if (error) {
+                showPopUp("Error sending message.");
+                console.error("Support insert error:", error.message);
+                return;
+            }
+
+            const { error2 } = await supabaseClient
+                .from('profiles')
+                .update({ status: false })
+                .eq("id", userData.user.id)
+                .select();
+
+            if(error2) {
+                showPopUp("Error while deactivating account.");
+                console.error("Error deactivation error:", error2.message);
+                return;
+            }
+
+        }
+        logOut();
+        alert("Submitted, Account is now Deactivated\n\nEmail: jobparado06@gmail.com with the subject Account Reactivation Webtalk for account to be active again");
     });
 };
 
@@ -105,22 +127,32 @@ let btnDiscardChanges = document.getElementById("btn-discard-changes");
 let btnApplyChanges = document.getElementById("btn-apply-changes");
 let inputUserField = document.getElementById("username");
 
-if(btnChangeUsername) {
+let currentUsername;
+
+function setCurrentUsername() {
+    currentUsername = document.getElementById("username").value.trim();
+}
+
+if (btnChangeUsername) {
     btnChangeUsername.addEventListener("click", async (event) => {
         btnDiscardChanges.removeAttribute("disabled");
         btnApplyChanges.removeAttribute("disabled");
         inputUserField.readOnly = false;
+        setCurrentUsername();
     });
 };
-if(btnDiscardChanges) {
+
+if (btnDiscardChanges) {
     btnDiscardChanges.addEventListener("click", async (event) => {
-        btnDiscardChanges.setAttribute("disabled","");
-        btnApplyChanges.setAttribute("disabled","");
+        btnDiscardChanges.setAttribute("disabled", "");
+        btnApplyChanges.setAttribute("disabled", "");
         inputUserField.readOnly = true;
         loadCurrentUserProfile();
+        currentUsername = "";
     });
 };
-if(btnApplyChanges) {
+
+if (btnApplyChanges) {
     btnApplyChanges.addEventListener("click", async (event) => {
         // Prevent multiple simultaneous updates
         if (isUpdatingUsername) {
@@ -136,18 +168,27 @@ if(btnApplyChanges) {
         }
 
         let usernameInput = document.getElementById("username").value.trim();
-        
+
         if (!usernameInput || !usernameInput.trim()) {
             showPopUp("Username cannot be empty.");
             loadCurrentUserProfile();
             return;
         }
 
-        if(usernameInput.length > 17) {
+        if (usernameInput.length > 17) {
             showPopUp("Username must be 16 characters or less");
             loadCurrentUserProfile();
             return
         }
+
+        if (usernameInput === currentUsername) {
+            showPopUp("Old username cannot be the same as new one");
+            loadCurrentUserProfile();
+            return
+        }
+
+        // calls the default to be the new one success
+        setCurrentUsername();
 
         // Set flag to prevent race conditions
         isUpdatingUsername = true;
@@ -176,8 +217,8 @@ if(btnApplyChanges) {
         // Clear the flag
         isUpdatingUsername = false;
 
-        btnDiscardChanges.setAttribute("disabled","");
-        btnApplyChanges.setAttribute("disabled","");
+        btnDiscardChanges.setAttribute("disabled", "");
+        btnApplyChanges.setAttribute("disabled", "");
         inputUserField.readOnly = true;
     });
 };
