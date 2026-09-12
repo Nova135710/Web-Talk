@@ -77,13 +77,22 @@ if (deletetBtn) {
 
         const message = prompt("Why are u deactivating ur account?");
 
-        if (message === null) {
-            showPopUp("Account Deletion Cancelled");
-            return;
-        } else if (message === "") {
-            showPopUp("Message cannot be empty");
-            return;
-        } else {
+            if (message === null) {
+                showPopUp("Account Deletion Cancelled");
+                return;
+            }
+
+            const trimmedMessage = message.trim();
+
+            if (!trimmedMessage) {
+                showPopUp("Message cannot be empty");
+                return;
+            }
+
+            if (trimmedMessage.length < 3) {
+                showPopUp("Please state at least 3 characters.");
+                return;
+            }
 
             if (message.length < 3) {
                 showPopUp("Please state at least 3 or more character of why are deactivating your account");
@@ -95,7 +104,7 @@ if (deletetBtn) {
                 .insert({
                     user_id: userData.user.id,
                     user_email: userData.user.email,
-                    message: message.trim()
+                    message: trimmedMessage
                 });
 
             if (error) {
@@ -112,11 +121,11 @@ if (deletetBtn) {
 
             if(error2) {
                 showPopUp("Error while deactivating account.");
-                console.error("Error deactivation error:", error2.message);
+                console.error("Error insert error:", error2.message);
                 return;
             }
 
-        }
+
         logOut();
         alert("Submitted, Account is now Deactivated\n\nEmail: jobparado06@gmail.com with the subject Account Reactivation Webtalk for account to be active again");
     });
@@ -175,7 +184,7 @@ if (btnApplyChanges) {
             return;
         }
 
-        if (usernameInput.length > 17) {
+        if (usernameInput.length > 16) {
             showPopUp("Username must be 16 characters or less");
             loadCurrentUserProfile();
             return
