@@ -1,28 +1,8 @@
 import { supabaseClient } from "../config/supabaseClient.js";
-import { loadCurrentUserProfile, logOut } from "../homePage.js";
+import { loadCurrentUserProfile, logOut,showPopUp } from "../homePage.js";
 
 
 let isUpdatingUsername = false;
-
-function showPopUp(text) {
-    const myDiv = document.getElementById("container-top");
-    myDiv.textContent = "";
-
-
-    const alertDiv = document.createElement("div");
-
-    alertDiv.className = "alert alert-primary";
-    alertDiv.setAttribute("role", "alert");
-
-    alertDiv.textContent = text;
-
-    myDiv.appendChild(alertDiv);
-
-    setTimeout(() => {
-        myDiv.textContent = "";
-    }, 5000);
-}
-
 
 const contactBtn = document.getElementById("btn-contact-support");
 
@@ -39,8 +19,20 @@ if (contactBtn) {
 
         const message = prompt("What is your issue or feedback?");
 
-        if (!message || !message.trim()) {
-            showPopUp("Message cancelled.");
+        if (message === null) {
+            showPopUp("Account Deletion Cancelled");
+            return;
+        }
+
+        const trimmedMessage = message.trim();
+
+        if (!trimmedMessage) {
+            showPopUp("Message cannot be empty");
+            return;
+        }
+            
+        if (trimmedMessage.length < 3) {
+            showPopUp("Please state at least 3 or more character of whats ur feedback or help needed?");
             return;
         }
 
@@ -90,11 +82,6 @@ if (deletetBtn) {
             }
 
             if (trimmedMessage.length < 3) {
-                showPopUp("Please state at least 3 characters.");
-                return;
-            }
-
-            if (message.length < 3) {
                 showPopUp("Please state at least 3 or more character of why are deactivating your account");
                 return;
             }
@@ -153,10 +140,12 @@ if (btnChangeUsername) {
 
 if (btnDiscardChanges) {
     btnDiscardChanges.addEventListener("click", async (event) => {
+        await loadCurrentUserProfile();
+        showPopUp("Changes are discarded");
+        
         btnDiscardChanges.setAttribute("disabled", "");
         btnApplyChanges.setAttribute("disabled", "");
         inputUserField.readOnly = true;
-        loadCurrentUserProfile();
         currentUsername = "";
     });
 };
