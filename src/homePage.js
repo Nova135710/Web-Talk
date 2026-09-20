@@ -947,13 +947,24 @@ async function loadMessage() {
                 case "image": {
                     const image = document.createElement("img");
 
-                    image.src = signedUrlMap[msg.storage_path] || "";
+                    const imageUrl = signedUrlMap[msg.storage_path] || ""
+
+                    image.src = imageUrl;
                     image.style.borderRadius = "10px";
                     image.loading = "eager";
                     image.decoding = "async";
                     image.style.width = "250px";
                     image.addEventListener("load", () => {
                         scrollMessageContainerToBottom(messageContainer);
+                    });
+
+                    image.style.cursor = "pointer";
+                    image.title = "Open image in a new tab";
+
+                    image.addEventListener("click", () => {
+                        if(imageUrl) {
+                            window.open(imageUrl, "_blank", "noopener,noreferrer");
+                        }
                     });
 
                     div.append(timeMessage, image);
