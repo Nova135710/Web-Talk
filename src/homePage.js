@@ -44,14 +44,9 @@ async function checkUserSession() {
     if (profileError) {
         console.error('Failed to load profile:', profileError?.message);
 
-        // do not sign out valid local sessions just because theres no internet
-        if(!navigator.onLine) {
-            return sessionData.session;
-        }
-
-        await supabaseClient.auth.signOut();
-        window.location.replace(LOGIN_PAGE_URL);
-        return null;
+        // keep the local session when profile request fail
+        // a temporary network or supabase error should not sign out the user
+        return sessionData.session
     }
 
 
