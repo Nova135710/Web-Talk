@@ -178,7 +178,7 @@ The service worker uses a versioned, network-first cache:
 3. Open the preview URL while online.
 4. Refresh once while online.
 5. Open DevTools > Application > Cache Storage.
-6. Confirm the current `webtalk-v7` cache contains the generated shell assets.
+6. Confirm the current `webtalk-v8` cache contains the generated shell assets.
 7. Switch DevTools Network to Offline.
 8. Refresh and confirm the styled shell still loads.
 9. Confirm live Supabase data is unavailable without redirecting to login.
