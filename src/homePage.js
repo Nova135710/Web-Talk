@@ -43,10 +43,17 @@ async function checkUserSession() {
 
     if (profileError) {
         console.error('Failed to load profile:', profileError?.message);
+
+        // do not sign out valid local sessions just because theres no internet
+        if(!navigator.onLine) {
+            return sessionData.session;
+        }
+
         await supabaseClient.auth.signOut();
         window.location.replace(LOGIN_PAGE_URL);
         return null;
     }
+
 
     if (!profile) {
         return sessionData.session;
@@ -1200,13 +1207,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     handleDeviceChange(mediaQuery);
     mediaQuery.addEventListener("change", handleDeviceChange);
 
-    if (session) {
+    if (session && navigator.onLine) {
         await createProfileRow(session);
         subscribeToPresence();
         await loadCurrentUserProfile();
-
         await loadUsers();
-
         await loadFriendRequests();
 
         bindAddFriendButtons();

@@ -160,7 +160,29 @@ Executable and script files (`.exe`, `.bat`, `.cmd`, `.sh`, `.msi`, `.com`, `.sc
 
 ## PWA
 
-WebTalk registers a service worker (`sw.js`) that caches core assets and serves them network-first, falling back to the cache when offline. The cache is versioned, and old caches are cleared automatically whenever a new version activates.
+The canonical service worker is `public/sw.js`. Vite serves it at
+`/sw.js`, which is registered by `index.html`, `create.html`, and
+`homePage.html`.
+
+The service worker uses a versioned, network-first cache:
+
+- HTML, CSS, JavaScript, fonts, and images are cached for the application shell.
+- Online requests receive updated files first.
+- Old cache versions are removed during activation.
+- Supabase data, private messages, and signed file URLs are not cached.
+
+### Test PWA behavior
+
+1. Run `npm run build`.
+2. Run `npm run preview`.
+3. Open the preview URL while online.
+4. Refresh once while online.
+5. Open DevTools > Application > Cache Storage.
+6. Confirm the current `webtalk-v7` cache contains the generated shell assets.
+7. Switch DevTools Network to Offline.
+8. Refresh and confirm the styled shell still loads.
+9. Confirm live Supabase data is unavailable without redirecting to login.
+10. Change `CACHE_NAME` to a new version, reload online, and confirm the old cache is deleted.
 
 ## Scripts
 
