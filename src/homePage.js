@@ -43,10 +43,12 @@ async function checkUserSession() {
 
     if (profileError) {
         console.error('Failed to load profile:', profileError?.message);
-        await supabaseClient.auth.signOut();
-        window.location.replace(LOGIN_PAGE_URL);
-        return null;
+
+        // keep the local session when profile request fail
+        // a temporary network or supabase error should not sign out the user
+        return sessionData.session
     }
+
 
     if (!profile) {
         return sessionData.session;
@@ -1200,13 +1202,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     handleDeviceChange(mediaQuery);
     mediaQuery.addEventListener("change", handleDeviceChange);
 
-    if (session) {
+    if (session && navigator.onLine) {
         await createProfileRow(session);
         subscribeToPresence();
         await loadCurrentUserProfile();
-
         await loadUsers();
-
         await loadFriendRequests();
 
         bindAddFriendButtons();

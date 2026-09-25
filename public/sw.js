@@ -1,9 +1,10 @@
-const CACHE_NAME = 'webtalk-v3';
+const CACHE_NAME = 'webtalk-v8';
 const ASSETS = [
   '/',
   '/index.html',
   '/create.html',
   '/homePage.html',
+  '/site.webmanifest',
   // '/css/homepage.css',
   // '/css/LoginCreate.css',
   '/images/favicon_io/favicon.ico',
@@ -38,16 +39,29 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (new URL(event.request.url).origin !== self.location.origin) {
+  const requestUrl = new URL(event.request.url);
+
+  // leaves supbase and signed file requests to the normal network
+  if(requestUrl.origin !== self.location.origin) {
+    return;
+  }
+
+  // cache only pages and static frontend assets.
+  const cacheableDestinations = [ 'document', 'style', 'script', 'image', 'font'];
+
+  if(!cacheableDestinations.includes(event.request.destination)) {
     return;
   }
 
   event.respondWith(
     fetch(event.request)
       .then((response) => {
-        if (response && response.ok) {
+        if(response && response.ok) {
           const responseClone = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseClone));
+
+          caches.open(CACHE_NAME).then((cache) => {
+            cache.put(event.request, responseClone);
+          });
         }
 
         return response;

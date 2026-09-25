@@ -2,7 +2,6 @@
   "name": "webtalk",
   "version": "1.0.0",
   "description": "",
-  "main": "sw.js",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
