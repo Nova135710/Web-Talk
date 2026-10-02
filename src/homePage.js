@@ -592,6 +592,10 @@ async function handleFriendRequestAction(action, requestId, targetUserId = null,
     }
 
     if (action === "unfriend") {
+        if(!confirm("Remove this friend? You'll need to send a new request to add them again.")) {
+            return;
+        }
+
         const { data, error } = await supabaseClient
             .from("friends")
             .delete()
