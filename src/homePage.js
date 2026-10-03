@@ -684,7 +684,7 @@ async function message(targetUserId, targetUsername, updateHistory = true) {
         return;
     }
 
-    await loadMessage();
+    await loadMessage(currentConversationUuid, currentNavigationVersion);
 
     if(currentNavigationVersion !== navigationVersion) {
         return;
@@ -894,22 +894,25 @@ function scrollMessageContainerToBottom(messageContainer) {
     });
 }
 
-async function loadMessage() {
+async function loadMessage(expectedConversationUuid = currentConversationUuid, expectedNavigationVersion = navigationVersion) {
 
-    if (!currentConversationUuid) {
+    if (!expectedConversationUuid) {
         return;
     }
 
     let { data: messages, error } = await supabaseClient
         .from('messages')
         .select('id, created_at, sender_id, message, type, file_path, file_name, storage_path')
-        .eq('conversation_id', currentConversationUuid)
+        .eq('conversation_id', expectedConversationUuid)
         .order('created_at', { ascending: true })
 
     if (error) {
         console.error("failed to load messages");
         return;
     } else {
+        if (expectedConversationUuid !== currentConversationUuid || expectedNavigationVersion !== navigationVersion) {
+            return;
+        }
 
         let messageContainer = document.getElementById("message-container");
         const fragment = document.createDocumentFragment();
@@ -1080,6 +1083,10 @@ async function loadMessage() {
 
             fragment.appendChild(div);
         });
+        if (expectedConversationUuid !== currentConversationUuid || expectedNavigationVersion !== navigationVersion) {
+            return;
+        }
+
         messageContainer.replaceChildren(fragment);
         scrollMessageContainerToBottom(messageContainer);
     }
@@ -1186,7 +1193,8 @@ async function subscribeToMessages(conversationUuid) {
             },
             async (payload) => {
                 console.log("Change detected:", payload.eventType);
-                await loadMessage();
+                const currentNavigationVersion = navigationVersion;
+                await loadMessage(conversationUuid, currentNavigationVersion);
             }
         )
         .subscribe();
@@ -1501,7 +1509,8 @@ document.addEventListener("DOMContentLoaded", async () => {
                 table: "messages",
             },
             async (payload) => {
-                await loadMessage();
+                const currentNavigationVersion = navigationVersion;
+                await loadMessage(currentConversationUuid, currentNavigationVersion);
             }
         )
         .subscribe();
