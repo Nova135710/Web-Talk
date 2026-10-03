@@ -480,9 +480,11 @@ const closeChatBtn = document.getElementById("btn-close-chat");
 closeChatBtn.addEventListener("click", (event) => {
     showEmptyChatPanel();
 
+    navigationVersion++;
+
     const url = new URL(window.location.href);
     url.searchParams.delete("chat");
-    history.pushState({}, "", url);
+    history.pushState({}, "", url)
 
     if (isMobile) {
         backButtonMobile();
