@@ -16,6 +16,7 @@ let currentChatUsername = "";           // The username of the person you are ch
 let currentConversationUuid = null;     // The unique ID of the active chat room/message thread
 let allChatFriends = [];                // List of all your confirmed friends
 let isRefreshingUsernameViews = false;  // True if the UI is currently updating usernames
+let navigationVersion = 0; // fast navigation protection for fast back and forward
 
 const mediaQuery = window.matchMedia("(max-width: 768px)");
 let isMobile = false;
@@ -654,6 +655,8 @@ async function checkFriendStatus() {
 }
 
 async function message(targetUserId, targetUsername, updateHistory = true) {
+    const currentNavigationVersion = ++navigationVersion;
+
     currentChatUuid = targetUserId;
     currentChatUsername = targetUsername;
 
@@ -671,10 +674,20 @@ async function message(targetUserId, targetUsername, updateHistory = true) {
     }
 
     showChatPanel();
-
     updateCurrentConversationHeader();
+
     await subscribeToMessages(currentConversationUuid);
+
+    if(currentNavigationVersion !== navigationVersion) {
+        return;
+    }
+
     await loadMessage();
+
+    if(currentNavigationVersion !== navigationVersion) {
+        return;
+    }
+
     refreshFriendPresence();
 
     if (isMobile) {
@@ -1117,6 +1130,7 @@ window.addEventListener("popstate", async () => {
     const chatUserId = url.searchParams.get("chat");
 
     if (!chatUserId) {
+        navigationVersion++;
         showEmptyChatPanel();
 
         if (isMobile) {
@@ -1133,12 +1147,18 @@ window.addEventListener("popstate", async () => {
     });
 
     if (!friend) {
+        navigationVersion++;
         showEmptyChatPanel();
+
+        if (isMobile) {
+            backButtonMobile();
+        }
+
         return;
     }
 
     await message(chatUserId, friend.other_username, false);
-})
+});
 
 
 let profilesChannel = null;
