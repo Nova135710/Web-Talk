@@ -16,6 +16,7 @@ let currentChatUsername = "";           // The username of the person you are ch
 let currentConversationUuid = null;     // The unique ID of the active chat room/message thread
 let allChatFriends = [];                // List of all your confirmed friends
 let isRefreshingUsernameViews = false;  // True if the UI is currently updating usernames
+let navigationVersion = 0; // fast navigation protection for fast back and forward
 
 const mediaQuery = window.matchMedia("(max-width: 768px)");
 let isMobile = false;
@@ -478,6 +479,13 @@ const closeChatBtn = document.getElementById("btn-close-chat");
 
 closeChatBtn.addEventListener("click", (event) => {
     showEmptyChatPanel();
+
+    navigationVersion++;
+
+    const url = new URL(window.location.href);
+    url.searchParams.delete("chat");
+    history.pushState({}, "", url)
+
     if (isMobile) {
         backButtonMobile();
     }
@@ -648,18 +656,40 @@ async function checkFriendStatus() {
     }
 }
 
-async function message(targetUserId, targetUsername) {
+async function message(targetUserId, targetUsername, updateHistory = true) {
+    const currentNavigationVersion = ++navigationVersion;
+
     currentChatUuid = targetUserId;
     currentChatUsername = targetUsername;
 
     let messageId = [currentUuid, currentChatUuid].sort().join("_");
     currentConversationUuid = messageId;
 
-    showChatPanel();
+    if (updateHistory) {
+        const url = new URL(window.location.href);
+        url.searchParams.set("chat", targetUserId);
+        history.pushState(
+            { chatUserId: targetUserId},
+            "",
+            url
+        );
+    }
 
+    showChatPanel();
     updateCurrentConversationHeader();
+
     await subscribeToMessages(currentConversationUuid);
-    await loadMessage();
+
+    if(currentNavigationVersion !== navigationVersion) {
+        return;
+    }
+
+    await loadMessage(currentConversationUuid, currentNavigationVersion);
+
+    if(currentNavigationVersion !== navigationVersion) {
+        return;
+    }
+
     refreshFriendPresence();
 
     if (isMobile) {
@@ -864,22 +894,25 @@ function scrollMessageContainerToBottom(messageContainer) {
     });
 }
 
-async function loadMessage() {
+async function loadMessage(expectedConversationUuid = currentConversationUuid, expectedNavigationVersion = navigationVersion) {
 
-    if (!currentConversationUuid) {
+    if (!expectedConversationUuid) {
         return;
     }
 
     let { data: messages, error } = await supabaseClient
         .from('messages')
         .select('id, created_at, sender_id, message, type, file_path, file_name, storage_path')
-        .eq('conversation_id', currentConversationUuid)
+        .eq('conversation_id', expectedConversationUuid)
         .order('created_at', { ascending: true })
 
     if (error) {
         console.error("failed to load messages");
         return;
     } else {
+        if (expectedConversationUuid !== currentConversationUuid || expectedNavigationVersion !== navigationVersion) {
+            return;
+        }
 
         let messageContainer = document.getElementById("message-container");
         const fragment = document.createDocumentFragment();
@@ -1050,6 +1083,10 @@ async function loadMessage() {
 
             fragment.appendChild(div);
         });
+        if (expectedConversationUuid !== currentConversationUuid || expectedNavigationVersion !== navigationVersion) {
+            return;
+        }
+
         messageContainer.replaceChildren(fragment);
         scrollMessageContainerToBottom(messageContainer);
     }
@@ -1097,6 +1134,41 @@ function handleDeviceChange(event) {
     }
 }
 
+window.addEventListener("popstate", async () => {
+    const url = new URL(window.location.href);
+    const chatUserId = url.searchParams.get("chat");
+
+    if (!chatUserId) {
+        navigationVersion++;
+        showEmptyChatPanel();
+
+        if (isMobile) {
+            backButtonMobile();
+        }
+
+        return;
+    }
+
+    const friend = allChatFriends.find((friendRow) => {
+        const friendId = friendRow.user_id === currentUuid ? friendRow.friend_id : friendRow.user_id;
+
+        return friendId === chatUserId;
+    });
+
+    if (!friend) {
+        navigationVersion++;
+        showEmptyChatPanel();
+
+        if (isMobile) {
+            backButtonMobile();
+        }
+
+        return;
+    }
+
+    await message(chatUserId, friend.other_username, false);
+});
+
 
 let profilesChannel = null;
 let friendsChannel = null;
@@ -1121,7 +1193,8 @@ async function subscribeToMessages(conversationUuid) {
             },
             async (payload) => {
                 console.log("Change detected:", payload.eventType);
-                await loadMessage();
+                const currentNavigationVersion = navigationVersion;
+                await loadMessage(conversationUuid, currentNavigationVersion);
             }
         )
         .subscribe();
@@ -1212,6 +1285,23 @@ document.addEventListener("DOMContentLoaded", async () => {
         await loadCurrentUserProfile();
         await loadUsers();
         await loadFriendRequests();
+
+        const initialChatUserId = new URL(window.location.href)
+            .searchParams
+            .get("chat");
+
+        if (initialChatUserId) {
+            const friend = allChatFriends.find((friendRow) => {
+                const friend_id = friendRow.user_id === currentUuid ? friendRow.friend_id : friendRow.user_id;
+
+                return friend_id === initialChatUserId;
+            });
+
+            if (friend) {
+                await message(initialChatUserId, friend.other_username, false);
+            };
+        }
+
 
         bindAddFriendButtons();
         bindFriendRequestButtons();
@@ -1419,7 +1509,8 @@ document.addEventListener("DOMContentLoaded", async () => {
                 table: "messages",
             },
             async (payload) => {
-                await loadMessage();
+                const currentNavigationVersion = navigationVersion;
+                await loadMessage(currentConversationUuid, currentNavigationVersion);
             }
         )
         .subscribe();
