@@ -478,6 +478,11 @@ const closeChatBtn = document.getElementById("btn-close-chat");
 
 closeChatBtn.addEventListener("click", (event) => {
     showEmptyChatPanel();
+
+    const url = new URL(window.location.href);
+    url.searchParams.delete("chat");
+    history.pushState({}, "", url);
+
     if (isMobile) {
         backButtonMobile();
     }
@@ -648,12 +653,22 @@ async function checkFriendStatus() {
     }
 }
 
-async function message(targetUserId, targetUsername) {
+async function message(targetUserId, targetUsername, updateHistory = true) {
     currentChatUuid = targetUserId;
     currentChatUsername = targetUsername;
 
     let messageId = [currentUuid, currentChatUuid].sort().join("_");
     currentConversationUuid = messageId;
+
+    if (updateHistory) {
+        const url = new URL(window.location.href);
+        url.searchParams.set("chat", targetUserId);
+        history.pushState(
+            { chatUserId: targetUserId},
+            "",
+            url
+        );
+    }
 
     showChatPanel();
 
@@ -1097,6 +1112,34 @@ function handleDeviceChange(event) {
     }
 }
 
+window.addEventListener("popstate", async () => {
+    const url = new URL(window.location.href);
+    const chatUserId = url.searchParams.get("chat");
+
+    if (!chatUserId) {
+        showEmptyChatPanel();
+
+        if (isMobile) {
+            backButtonMobile();
+        }
+
+        return;
+    }
+
+    const friend = allChatFriends.find((friendRow) => {
+        const friendId = friendRow.user_id === currentUuid ? friendRow.friend_id : friendRow.user_id;
+
+        return friendId === chatUserId;
+    });
+
+    if (!friend) {
+        showEmptyChatPanel();
+        return;
+    }
+
+    await message(chatUserId, friend.other_username, false);
+})
+
 
 let profilesChannel = null;
 let friendsChannel = null;
@@ -1212,6 +1255,23 @@ document.addEventListener("DOMContentLoaded", async () => {
         await loadCurrentUserProfile();
         await loadUsers();
         await loadFriendRequests();
+
+        const initialChatUserId = new URL(window.location.href)
+            .searchParams
+            .get("chat");
+
+        if (initialChatUserId) {
+            const friend = allChatFriends.find((friendRow) => {
+                const friend_id = friendRow.user_id === currentUuid ? friendRow.friend_id : friendRow.user_id;
+
+                return friend_id === initialChatUserId;
+            });
+
+            if (friend) {
+                await message(initialChatUserId, friend.other_username, false);
+            };
+        }
+
 
         bindAddFriendButtons();
         bindFriendRequestButtons();
