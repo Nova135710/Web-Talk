@@ -81,6 +81,8 @@ hr {
 
 .current-chat {
     background-color: var(--background-color2);
+    cursor: pointer;
+    transition: background-color 0.15s ease;
 }
 .current-friends, .add-friends, .friend-requests {
     background-color: var(--background-color2);

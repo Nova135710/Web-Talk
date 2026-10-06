@@ -752,15 +752,27 @@ function bindChatButtons() {
 
     chatList.addEventListener("click", async (event) => {
         const clickedButton = event.target.closest("button[data-request-id][data-action]");
-        if (!clickedButton) return;
 
-        const requestId = clickedButton.dataset.requestId;
-        const action = clickedButton.dataset.action;
 
-        const targetUserId = clickedButton.dataset.targetUserId || null;
-        const targetUsername = clickedButton.dataset.targetUsername || "";
+        if (clickedButton) {
+            const requestId = clickedButton.dataset.requestId;
+            const action = clickedButton.dataset.action;
+            const targetUserId = clickedButton.dataset.targetUserId || null;
+            const targetUsername = clickedButton.dataset.targetUsername || "";
 
-        await handleFriendRequestAction(action, requestId, targetUserId, targetUsername);
+            await handleFriendRequestAction(action, requestId, targetUserId, targetUsername);
+
+            return;
+        }
+
+        // open chat if the main button was not clicked so theres 2 way to open it
+        const clickedRow = event.target.closest("li.current-chat");
+
+        if(!clickedRow) {
+            return;
+        }
+
+        await message(clickedRow.dataset.targetUserId, clickedRow.dataset.targetUsername);
     });
 }
 
