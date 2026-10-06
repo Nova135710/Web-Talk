@@ -33,7 +33,7 @@ export function displayChatFriends(acceptedFriends, currentUuid) {
 		friendWrapper.style.flexDirection = "column";
 
 		const tapToOpenChat = document.createElement("span");
-		tapToOpenChat.textContent = "Tap Message To Chat";
+		tapToOpenChat.textContent = "Tap to open chat";
 		tapToOpenChat.className = "tap-to-open-chat";
 
 		const friendIcon = document.createElement("div");
@@ -50,6 +50,12 @@ export function displayChatFriends(acceptedFriends, currentUuid) {
 		infoWrapper.appendChild(friendIcon);
 		infoWrapper.appendChild(friendWrapper);
 
+		const targetUserUuid = friendRow.user_id === currentUuid ? friendRow.friend_id : friendRow.user_id;
+
+		// added dataset value to the list so its interactable
+		listItem.dataset.targetUserId = targetUserUuid;
+		listItem.dataset.targetUsername = otherUsername;
+
 		const messageButton = document.createElement("button");
 		messageButton.type = "button";
 		messageButton.className = "btn btn-primary btn-sm";
@@ -57,7 +63,7 @@ export function displayChatFriends(acceptedFriends, currentUuid) {
 		messageButton.dataset.action = "message";
 		messageButton.dataset.requestId = friendRow.id;
 
-		const targetUserUuid = friendRow.user_id === currentUuid ? friendRow.friend_id : friendRow.user_id;
+		
 		messageButton.dataset.targetUserId = targetUserUuid;
 		messageButton.dataset.targetUsername = otherUsername;
 
