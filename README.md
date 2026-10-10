@@ -11,15 +11,16 @@
 WebTalk handles authentication, friend management, live presence, and rich media messaging inside a responsive, installable multi-panel interface. The client talks to Supabase directly, with Row Level Security policies deciding who can see and change what.
 
 > [!WARNING]
-> Account sign-ups are currently disabled. Sign-in only.
+> New account creation is currently disabled in the Supabase project. The app is operating in **sign-in-only mode** for existing users. The registration page and code remain in the repository for later re-enablement.
 
 ## Features
 
-- **Authentication** — email/password and Google sign-in via Supabase Auth
+- **Authentication** — email/password and Google sign-in for existing users via Supabase Auth
 - **Friend system** — send, accept, decline, cancel, and remove friend requests, with database constraints that prevent duplicate or self-directed requests
 - **Real-time messaging** — messages, friend requests, and profile changes sync instantly through Supabase Realtime
 - **Live presence** — see when a friend is currently online
 - **Rich media sharing** — images (compressed client-side before upload), video, audio, and documents
+- **Chat navigation** — open a conversation directly and use browser back/forward navigation
 - **Account controls** — change your username, contact support, or request account deletion
 - **Installable PWA** — offline-friendly caching via a service worker, with safe-area handling for mobile devices
 
@@ -31,7 +32,7 @@ There's no custom API layer — WebTalk is a static frontend that talks to Supab
 Browser (Vanilla JS + Vite)
    │
    └── Supabase
-        ├── Auth       → email/password + Google sign-in
+        ├── Auth       → email/password + Google sign-in (existing users)
         ├── Postgres   → profiles, friends, messages, support requests
         ├── Realtime   → live messages, presence, friend & profile updates
         └── Storage    → chat media and documents (chat_files bucket)
@@ -89,7 +90,7 @@ Authentication controls access to user data, and Row Level Security policies on 
 ### 1. Clone and install
 
 ```bash
-git clone https://github.com/JobParado/Web-Talk.git
+git clone https://github.com/Nova135710/Web-Talk.git
 cd Web-Talk
 npm install
 ```
@@ -112,7 +113,7 @@ VITE_SUPABASE_ANON_KEY=your-anon-key
 npm run dev
 ```
 
-Vite opens `index.html` by default. The app uses three entry pages: `index.html` (login), `create.html` (registration), and `homePage.html` (the app itself, once signed in).
+Vite opens `index.html` by default. The app uses three entry pages: `index.html` (sign in), `create.html` (registration UI, currently unavailable while Supabase sign-ups are disabled), and `homePage.html` (the app itself, once signed in).
 
 ### 4. Build for production
 
@@ -140,7 +141,7 @@ The SQL under `supabase/migrations/` defines the full schema and can be applied 
 
 All tables have Row Level Security enabled, and `friends` has unique constraints that block duplicate active relationships and self-friending at the database level.
 
-**Authentication** — enable the **Email** and **Google** providers in the Supabase dashboard.
+**Authentication** — enable the providers your deployment should support in the Supabase dashboard. This project is currently configured for existing-user sign-in only: keep new-user sign-ups disabled until registration is intentionally re-enabled. Email/password sign-in and the Google OAuth flow are implemented; Google sign-in also requires the Google provider and redirect URLs to be configured in Supabase.
 
 **Realtime** — enable it for the `profiles`, `friends`, and `messages` tables so the UI updates instantly instead of polling. Live presence (the online/offline indicator) works automatically once Realtime is enabled on the project.
 
@@ -191,6 +192,17 @@ The service worker uses a versioned, network-first cache:
 | `npm run dev` | Start the local dev server |
 | `npm run build` | Build production assets |
 | `npm run preview` | Preview the production build locally |
+
+## Planned work
+
+The following items are intentionally documented as future work and are tracked in the repository's Issues tab:
+
+- [Improve chat URLs and browser back/forward navigation](https://github.com/Nova135710/Web-Talk/issues/26)
+- [Add unique friend codes for finding users](https://github.com/Nova135710/Web-Talk/issues/23)
+- [Clean up realtime subscriptions when changing chats](https://github.com/Nova135710/Web-Talk/issues/22)
+- [Load chat messages in small pages](https://github.com/Nova135710/Web-Talk/issues/21)
+
+These are not promises that the work is already complete. The issue descriptions contain the current goals, acceptance criteria, and implementation notes.
 
 ## Acknowledgments
 
