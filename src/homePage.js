@@ -1187,54 +1187,70 @@ window.addEventListener("popstate", async () => {
 let profilesChannel = null;
 let friendsChannel = null;
 let messageChannel = null;
+let messageSubscriptionTask = Promise.resolve();
+let realtimeCleanupStarted = false;
 
 
 async function subscribeToMessages(conversationUuid) {
+    messageSubscriptionTask = messageSubscriptionTask.then(async () => {
+        const previousChannel = messageChannel;
+        messageChannel = null;
 
-    if (messageChannel) {
-        await supabaseClient.removeChannel(messageChannel);
-    }
+        if (previousChannel) {
+            await supabaseClient.removeChannel(previousChannel);
+        }
 
-    messageChannel = supabaseClient
-        .channel(`chat-${conversationUuid}`)
-        .on(
-            "postgres_changes",
-            {
-                event: "*",
-                schema: "public",
-                table: "messages",
-                filter: `conversation_id=eq.${conversationUuid}`
-            },
-            async (payload) => {
-                console.log("Change detected:", payload.eventType);
-                const currentNavigationVersion = navigationVersion;
-                await loadMessage(conversationUuid, currentNavigationVersion);
-            }
-        )
-        .subscribe();
+        if (realtimeCleanupStarted || conversationUuid !== currentConversationUuid) {
+            return;
+        }
+
+        const newChannel = supabaseClient
+            .channel(`chat-${conversationUuid}`)
+            .on(
+                "postgres_changes",
+                {
+                    event: "*",
+                    schema: "public",
+                    table: "messages",
+                    filter: `conversation_id=eq.${conversationUuid}`
+                },
+                async (payload) => {
+                    console.log("Change detected:", payload.eventType);
+                    const currentNavigationVersion = navigationVersion;
+                    await loadMessage(conversationUuid, currentNavigationVersion);
+                }
+            )
+            .subscribe();
+
+        messageChannel = newChannel;
+    });
+
+    await messageSubscriptionTask;
 }
 
 
 let presenceChannel = null;
 
 async function cleanupRealtimeChannels() {
-    const channels = [
-        profilesChannel,
-        friendsChannel,
-        messageChannel,
-        presenceChannel,
+    realtimeCleanupStarted = true;
+
+    const channelEntries = [
+        ["profiles", profilesChannel],
+        ["friends", friendsChannel],
+        ["message", messageChannel],
+        ["presence", presenceChannel],
     ];
 
     await Promise.all(
-        channels
-            .filter(Boolean)
-            .map((channel) => supabaseClient.removeChannel(channel))
+        channelEntries
+            .filter(([, channel]) => channel)
+            .map(([, channel]) => supabaseClient.removeChannel(channel))
     );
 
-    profilesChannel = null;
-    friendsChannel = null;
-    messageChannel = null;
-    presenceChannel = null;
+    if (profilesChannel === channelEntries[0][1]) profilesChannel = null;
+    if (friendsChannel === channelEntries[1][1]) friendsChannel = null;
+    if (messageChannel === channelEntries[2][1]) messageChannel = null;
+    if (presenceChannel === channelEntries[3][1]) presenceChannel = null;
 }
 
 function updateFriendStatus(isOnline) {
@@ -1277,11 +1293,22 @@ function refreshFriendPresence() {
 }
 
 async function subscribeToPresence() {
-    if (presenceChannel) {
-        await supabaseClient.removeChannel(presenceChannel);
+    if (realtimeCleanupStarted) {
+        return;
     }
 
-    presenceChannel = supabaseClient
+    const previousChannel = presenceChannel;
+    presenceChannel = null;
+
+    if (previousChannel) {
+        await supabaseClient.removeChannel(previousChannel);
+    }
+
+    if (realtimeCleanupStarted) {
+        return;
+    }
+
+    const newChannel = supabaseClient
         .channel("presence-lobby")
         .on("presence", { event: "sync" }, () => {
             refreshFriendPresence();
@@ -1295,6 +1322,8 @@ async function subscribeToPresence() {
                 });
             }
         });
+
+    presenceChannel = newChannel;
 }
 
 document.addEventListener("DOMContentLoaded", async () => {
@@ -1532,23 +1561,6 @@ document.addEventListener("DOMContentLoaded", async () => {
             }
         )
         .subscribe();
-
-    messageChannel = supabaseClient
-        .channel("messages-live-updates")
-        .on(
-            "postgres_changes",
-            {
-                event: "*",
-                schema: "public",
-                table: "messages",
-            },
-            async (payload) => {
-                const currentNavigationVersion = navigationVersion;
-                await loadMessage(currentConversationUuid, currentNavigationVersion);
-            }
-        )
-        .subscribe();
-
 
     const logoutButton = document.getElementById("btn-logout");
 
