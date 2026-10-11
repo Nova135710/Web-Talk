@@ -97,6 +97,8 @@ async function createProfileRow(session) {
 }
 
 export async function logOut() {
+    await cleanupRealtimeChannels();
+
     const { error } = await supabaseClient.auth.signOut({ scope: "local" });
 
     if (error) {
@@ -1215,6 +1217,26 @@ async function subscribeToMessages(conversationUuid) {
 
 let presenceChannel = null;
 
+async function cleanupRealtimeChannels() {
+    const channels = [
+        profilesChannel,
+        friendsChannel,
+        messageChannel,
+        presenceChannel,
+    ];
+
+    await Promise.all(
+        channels
+            .filter(Boolean)
+            .map((channel) => supabaseClient.removeChannel(channel))
+    );
+
+    profilesChannel = null;
+    friendsChannel = null;
+    messageChannel = null;
+    presenceChannel = null;
+}
+
 function updateFriendStatus(isOnline) {
     const statusText = document.getElementById("friend-online-status");
     const onlineIcon = document.getElementById("online-icon");
@@ -1542,13 +1564,5 @@ document.addEventListener("DOMContentLoaded", async () => {
 });
 
 window.addEventListener("beforeunload", () => {
-    if (profilesChannel) {
-        supabaseClient.removeChannel(profilesChannel);
-    }
-    if (friendsChannel) {
-        supabaseClient.removeChannel(friendsChannel);
-    }
-    if (messageChannel) {
-        supabaseClient.removeChannel(messageChannel);
-    }
+    cleanupRealtimeChannels();
 });
