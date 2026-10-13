@@ -54,35 +54,60 @@ Authentication controls access to user data, and Row Level Security policies on 
 
 ```text
 .
-├── index.html               # Login page
-├── create.html               # Registration page
-├── homePage.html            # Main app: chats / friends / settings tabs
+├── index.html                   # Login page
+├── create.html                  # Registration page
+├── homePage.html                # Main app: chats / friends / settings tabs
 ├── src/
-│   ├── pages/               # HTML entry-point modules
-│   │   ├── home.js
-│   │   ├── login.js
-│   │   └── register.js
-│   ├── homePage.js          # Main app orchestration and compatibility exports
-│   ├── api/                 # Supabase data access
+│   ├── pages/                   # HTML entry points (one per HTML page)
+│   │   ├── home.js              #   homePage.html boot & orchestration
+│   │   ├── login.js             #   index.html wiring
+│   │   └── register.js          #   create.html wiring
+│   ├── core/                    # App-wide plumbing
+│   │   ├── supabaseClient.js    #   Supabase client initialization
+│   │   ├── analytics.js         #   Vercel analytics
+│   │   ├── constants.js         #   URLs, bucket name, file limits
+│   │   └── registerServiceWorker.js
+│   ├── state/
+│   │   └── appState.js          # Shared state object
+│   ├── api/                     # Exclusive database & storage access
 │   │   ├── profiles.js
 │   │   ├── friends.js
 │   │   ├── messages.js
-│   │   └── support.js
-│   ├── account/             # Settings actions and compatibility modules
-│   ├── core/                # Constants and service-worker registration
-│   ├── state/               # Shared app/session state helpers
-│   ├── ui/                  # Tabs and responsive layout helpers
-│   ├── config/
-│   │   └── supabaseClient.js
-│   └── fetchData/           # DOM list rendering helpers
+│   │   ├── storage.js
+│   │   ├── support.js
+│   │   ├── realtime.js
+│   │   └── presence.js
+│   ├── ui/                      # Generic DOM helpers (no Supabase)
+│   │   ├── popup.js             #   showPopUp alert utility
+│   │   ├── tabs.js              #   Tab switching logic
+│   │   └── responsive.js        #   Mobile layout & safe-area handling
+│   └── features/                # Screen-based feature modules
+│       ├── auth/                #   Auth logic & password toggles
+│       │   ├── session.js
+│       │   ├── loginEmail.js
+│       │   ├── loginGoogle.js
+│       │   ├── registerEmail.js
+│       │   └── passwordToggle.js
+│       ├── chat/                #   Chat list, composer, uploads & messages
+│       │   ├── chat.js
+│       │   ├── chatList.view.js
+│       │   ├── messageList.js
+│       │   ├── messageRenderers.js
+│       │   ├── composer.js
+│       │   └── uploads.js
+│       ├── friends/             #   Friends lists & request handling
+│       │   ├── friends.js
+│       │   └── friends.view.js
+│       └── settings/            #   Settings panel & account actions
+│           └── settings.js
 ├── css/
 ├── public/
 │   ├── images/favicon_io/
 │   ├── site.webmanifest
-│   └── sw.js                # Service worker
+│   └── sw.js                    # Service worker
 ├── supabase/
 │   ├── config.toml
-│   └── migrations/          # Database schema
+│   └── migrations/              # Database schema
 └── vite.config.js
 ```
 
