@@ -1,4 +1,4 @@
-import { supabaseClient } from "../config/supabaseClient.js";
+import { supabaseClient } from "../core/supabaseClient.js";
 
 export function listRelationshipsForUser(userId) {
     return supabaseClient
@@ -98,3 +98,19 @@ export async function getFriendRequestsWithProfiles(userId) {
         error: null,
     };
 }
+
+// Aliases for compatibility
+export const apiGetConnectedUserIds = (userId) => {
+    return supabaseClient
+        .from("friends")
+        .select("user_id, friend_id")
+        .or(`user_id.eq.${userId},friend_id.eq.${userId}`);
+};
+export const apiCheckExistingFriendRequest = (userId, otherUserId) => findExistingRelationship(userId, otherUserId);
+export const apiCreateFriendRequest = (userId, otherUserId) => createFriendRequest(userId, otherUserId);
+export const apiGetFriendRequests = (userId) => listRelationshipsForUser(userId);
+export const apiCancelFriendRequest = (requestId, userId) => cancelFriendRequest(requestId, userId);
+export const apiAcceptFriendRequest = (requestId, userId) => acceptFriendRequest(requestId, userId);
+export const apiDeclineFriendRequest = (requestId, userId) => declineFriendRequest(requestId, userId);
+export const apiUnfriend = (requestId, userId) => removeFriend(requestId, userId);
+export const apiCheckFriendStatus = (userId, otherUserId) => listRelationshipBetweenUsers(userId, otherUserId);

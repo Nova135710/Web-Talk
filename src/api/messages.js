@@ -1,4 +1,4 @@
-import { supabaseClient } from "../config/supabaseClient.js";
+import { supabaseClient } from "../core/supabaseClient.js";
 import { CHAT_FILES_BUCKET } from "../core/constants.js";
 
 export function conversationIdForUsers(firstUserId, secondUserId) {
@@ -37,6 +37,7 @@ export function deleteMessage(messageId, senderId) {
         .eq("sender_id", senderId);
 }
 
+// Storage helpers
 export function createSignedUrls(paths) {
     return supabaseClient.storage.from(CHAT_FILES_BUCKET).createSignedUrls(paths, 3600);
 }
@@ -48,3 +49,30 @@ export function uploadChatFile(path, file) {
 export function deleteChatFile(path) {
     return supabaseClient.storage.from(CHAT_FILES_BUCKET).remove([path]);
 }
+
+// Aliases for compatibility
+export const apiSendMessage = (senderId, receiverId, conversationId, messageText) => {
+    return createTextMessage({
+        sender_id: senderId,
+        receiver_id: receiverId,
+        message: messageText,
+        conversation_id: conversationId,
+        type: "text",
+    });
+};
+export const apiGetMessageForDeletion = (messageId) => getMessageForDeletion(messageId);
+export const apiDeleteMessage = (messageId, senderId) => deleteMessage(messageId, senderId);
+export const apiDeleteFileFromStorage = (path) => deleteChatFile(path);
+export const apiGetMessages = (conversationId) => listMessages(conversationId);
+export const apiCreateSignedUrls = (filePaths) => createSignedUrls(filePaths);
+export const apiUploadFile = (filePath, file) => uploadChatFile(filePath, file);
+export const apiSendFileMessage = (senderId, receiverId, conversationId, customType, fileName, storagePath) => {
+    return createFileMessage({
+        sender_id: senderId,
+        receiver_id: receiverId,
+        conversation_id: conversationId,
+        type: customType,
+        file_name: fileName,
+        storage_path: storagePath,
+    });
+};
