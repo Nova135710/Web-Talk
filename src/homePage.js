@@ -1,4 +1,11 @@
-import { supabaseClient } from "./config/supabaseClient.js";
+import { supabaseClient } from "./core/supabaseClient.js";
+import { registerSW } from "./core/registerServiceWorker.js";
+registerSW();
+
+import { state } from './state/appState.js';
+
+
+
 import { fetchUsers } from "./fetchData/fetchUsers.js";
 import {
     displaySearchResults,
@@ -10,16 +17,9 @@ import imageCompression from "browser-image-compression";
 
 const LOGIN_PAGE_URL = "/index.html";
 
-let currentUuid = null;                 // Your own logged-in user ID
-let currentChatUuid = null;             // The user ID of the person you are chatting with
-let currentChatUsername = "";           // The username of the person you are chatting with
-let currentConversationUuid = null;     // The unique ID of the active chat room/message thread
-let allChatFriends = [];                // List of all your confirmed friends
-let isRefreshingUsernameViews = false;  // True if the UI is currently updating usernames
-let navigationVersion = 0; // fast navigation protection for fast back and forward
+
 
 const mediaQuery = window.matchMedia("(max-width: 768px)");
-let isMobile = false;
 
 function getUsernameFromEmail(email) {
     if (!email) return "new_user";
@@ -34,7 +34,7 @@ async function checkUserSession() {
     }
 
     const userUUID = sessionData.session.user.id;
-    currentUuid = userUUID;
+    state.currentUuid = userUUID;
 
     const { data: profile, error: profileError } = await supabaseClient
         .from('profiles')
@@ -106,12 +106,12 @@ export async function logOut() {
         return;
     }
 
-    currentUuid = null;
-    currentChatUuid = null;
-    currentChatUsername = "";
-    currentConversationUuid = null;
-    allChatFriends = [];
-    isRefreshingUsernameViews = false;
+    state.currentUuid = null;
+    state.currentChatUuid = null;
+    state.currentChatUsername = "";
+    state.currentConversationUuid = null;
+    state.allChatFriends = [];
+    state.isRefreshingUsernameViews = false;
 
 
     window.location.replace(LOGIN_PAGE_URL);
@@ -153,17 +153,16 @@ export async function loadCurrentUserProfile() {
 
 }
 
-let allUsers = [];
 
 async function getConnectedUserIds() {
-    if (!currentUuid) {
+    if (!state.currentUuid) {
         return new Set();
     }
 
     const { data, error } = await supabaseClient
         .from("friends")
         .select("user_id, friend_id")
-        .or(`user_id.eq.${currentUuid},friend_id.eq.${currentUuid}`);
+        .or(`user_id.eq.${state.currentUuid},friend_id.eq.${state.currentUuid}`);
 
     if (error) {
         console.error("Failed to load existing friend relationships:", error.message);
@@ -172,10 +171,10 @@ async function getConnectedUserIds() {
 
     const connectedIds = new Set();
     (data || []).forEach((row) => {
-        if (row.user_id && row.user_id !== currentUuid) {
+        if (row.user_id && row.user_id !== state.currentUuid) {
             connectedIds.add(row.user_id);
         }
-        if (row.friend_id && row.friend_id !== currentUuid) {
+        if (row.friend_id && row.friend_id !== state.currentUuid) {
             connectedIds.add(row.friend_id);
         }
     });
@@ -201,19 +200,19 @@ async function loadUsers() {
     const users = await fetchUsers();
     const connectedIds = await getConnectedUserIds();
 
-    allUsers = (users || []).filter((user) => !connectedIds.has(user.id));
+    state.allUsers = (users || []).filter((user) => !connectedIds.has(user.id));
 
-    displaySearchResults(allUsers, "No other users yet");
+    displaySearchResults(state.allUsers, "No other users yet");
 }
 
 function searchUsers(searchTerm) {
     const normalized = searchTerm.trim().toLowerCase();
 
     if (!normalized) {
-        return allUsers;
+        return state.allUsers;
     }
 
-    return allUsers.filter((user) => user.username?.toLowerCase().includes(normalized));
+    return state.allUsers.filter((user) => user.username?.toLowerCase().includes(normalized));
 }
 
 
@@ -237,7 +236,7 @@ function bindAddFriendButtons() {
 }
 
 async function sendFriendRequest(targetUserUuid) {
-    if (!targetUserUuid || targetUserUuid === currentUuid) {
+    if (!targetUserUuid || targetUserUuid === state.currentUuid) {
         showPopUp("Invalid friend target.");
         return;
     }
@@ -245,7 +244,7 @@ async function sendFriendRequest(targetUserUuid) {
     const { data: existingRows, error: existingError } = await supabaseClient
         .from("friends")
         .select("id")
-        .or(`and(user_id.eq.${currentUuid},friend_id.eq.${targetUserUuid}),and(user_id.eq.${targetUserUuid},friend_id.eq.${currentUuid})`)
+        .or(`and(user_id.eq.${state.currentUuid},friend_id.eq.${targetUserUuid}),and(user_id.eq.${targetUserUuid},friend_id.eq.${state.currentUuid})`)
         .limit(1);
 
     if (existingError) {
@@ -262,7 +261,7 @@ async function sendFriendRequest(targetUserUuid) {
     const { data, error } = await supabaseClient
         .from("friends")
         .insert([
-            { user_id: currentUuid, friend_id: targetUserUuid, status: "pending" },
+            { user_id: state.currentUuid, friend_id: targetUserUuid, status: "pending" },
         ])
         .select()
         .single();
@@ -309,7 +308,7 @@ export function showPopUp(text) {
 
 async function fetchFriendRequests() {
     // No logged-in user means there is nothing to load.
-    if (!currentUuid) {
+    if (!state.currentUuid) {
         return [];
     }
 
@@ -317,7 +316,7 @@ async function fetchFriendRequests() {
     const { data: requests, error: requestsError } = await supabaseClient
         .from("friends")
         .select("id, user_id, friend_id, status, created_at")
-        .or(`user_id.eq.${currentUuid},friend_id.eq.${currentUuid}`)
+        .or(`user_id.eq.${state.currentUuid},friend_id.eq.${state.currentUuid}`)
         .order("created_at", { ascending: false });
 
     // Stop if the request failed.
@@ -376,10 +375,10 @@ function searchChatFriends(searchTerm) {
     const normalized = searchTerm.trim().toLowerCase();
 
     if (!normalized) {
-        return allChatFriends;
+        return state.allChatFriends;
     }
 
-    return allChatFriends.filter((friendRow) =>
+    return state.allChatFriends.filter((friendRow) =>
         (friendRow.other_username || "").toLowerCase().includes(normalized)
     );
 }
@@ -389,16 +388,16 @@ async function loadFriendRequests() {
     const acceptedFriends = requests.filter((requestRow) => requestRow.status === "accepted");
     const pendingRequests = requests.filter((requestRow) => requestRow.status === "pending");
 
-    allChatFriends = acceptedFriends.map((requestRow) => ({
+    state.allChatFriends = acceptedFriends.map((requestRow) => ({
         ...requestRow,
-        other_username: requestRow.user_id === currentUuid
+        other_username: requestRow.user_id === state.currentUuid
             ? requestRow.receiver_username
             : requestRow.sender_username,
     }));
 
-    displayChatFriends(allChatFriends, currentUuid);
-    displayCurrentFriends(acceptedFriends, currentUuid);
-    displayFriendRequests(pendingRequests, currentUuid);
+    displayChatFriends(state.allChatFriends, state.currentUuid);
+    displayCurrentFriends(acceptedFriends, state.currentUuid);
+    displayFriendRequests(pendingRequests, state.currentUuid);
 }
 
 function getVisibleTabName() {
@@ -413,19 +412,19 @@ function updateCurrentConversationHeader() {
         return;
     }
 
-    const displayName = currentChatUsername
-        ? currentChatUsername.charAt(0).toUpperCase() + currentChatUsername.slice(1)
+    const displayName = state.currentChatUsername
+        ? state.currentChatUsername.charAt(0).toUpperCase() + state.currentChatUsername.slice(1)
         : "Friend Name";
 
     friendName.textContent = displayName;
 }
 
 async function refreshUsernameDependentViews(changedProfileId = null, changedUsername = null) {
-    if (isRefreshingUsernameViews) {
+    if (state.isRefreshingUsernameViews) {
         return;
     }
 
-    isRefreshingUsernameViews = true;
+    state.isRefreshingUsernameViews = true;
 
     try {
         const visibleTab = getVisibleTabName();
@@ -439,16 +438,16 @@ async function refreshUsernameDependentViews(changedProfileId = null, changedUse
             await loadFriendRequests();
         }
 
-        if (changedProfileId && changedProfileId === currentChatUuid && changedUsername) {
-            currentChatUsername = changedUsername;
+        if (changedProfileId && changedProfileId === state.currentChatUuid && changedUsername) {
+            state.currentChatUsername = changedUsername;
             updateCurrentConversationHeader();
         }
 
-        if (changedProfileId && changedProfileId === currentUuid) {
+        if (changedProfileId && changedProfileId === state.currentUuid) {
             await loadCurrentUserProfile();
         }
     } finally {
-        isRefreshingUsernameViews = false;
+        state.isRefreshingUsernameViews = false;
     }
 }
 
@@ -482,13 +481,13 @@ const closeChatBtn = document.getElementById("btn-close-chat");
 closeChatBtn.addEventListener("click", (event) => {
     showEmptyChatPanel();
 
-    navigationVersion++;
+    state.navigationVersion++;
 
     const url = new URL(window.location.href);
     url.searchParams.delete("chat");
     history.pushState({}, "", url)
 
-    if (isMobile) {
+    if (state.isMobile) {
         backButtonMobile();
     }
 });
@@ -515,9 +514,9 @@ function showEmptyChatPanel() {
         friendName.textContent = "Friend Name";
     }
 
-    currentChatUuid = null;
-    currentChatUsername = "";
-    currentConversationUuid = null;
+    state.currentChatUuid = null;
+    state.currentChatUsername = "";
+    state.currentConversationUuid = null;
 }
 
 async function handleFriendRequestAction(action, requestId, targetUserId = null, targetUsername = "") {
@@ -531,7 +530,7 @@ async function handleFriendRequestAction(action, requestId, targetUserId = null,
             .from("friends")
             .delete()
             .eq("id", requestId)
-            .eq("user_id", currentUuid)
+            .eq("user_id", state.currentUuid)
             .eq("status", "pending")
             .select("id");
 
@@ -556,7 +555,7 @@ async function handleFriendRequestAction(action, requestId, targetUserId = null,
             .from("friends")
             .update({ status: "accepted" })
             .eq("id", requestId)
-            .eq("friend_id", currentUuid)
+            .eq("friend_id", state.currentUuid)
             .eq("status", "pending")
             .select("id");
 
@@ -581,7 +580,7 @@ async function handleFriendRequestAction(action, requestId, targetUserId = null,
             .from("friends")
             .delete()
             .eq("id", requestId)
-            .eq("friend_id", currentUuid)
+            .eq("friend_id", state.currentUuid)
             .eq("status", "pending")
             .select("id");
 
@@ -611,7 +610,7 @@ async function handleFriendRequestAction(action, requestId, targetUserId = null,
             .delete()
             .eq("id", requestId)
             .eq("status", "accepted")
-            .or(`user_id.eq.${currentUuid},friend_id.eq.${currentUuid}`)
+            .or(`user_id.eq.${state.currentUuid},friend_id.eq.${state.currentUuid}`)
             .select("id");
 
         if (error) {
@@ -638,13 +637,13 @@ async function handleFriendRequestAction(action, requestId, targetUserId = null,
 
 async function checkFriendStatus() {
 
-    if(!currentUuid || !currentChatUuid) return;
+    if(!state.currentUuid || !state.currentChatUuid) return;
 
     let { data: friends, error } = await supabaseClient
     .from('friends')
     .select('id, status')
     
-    .or(`and(user_id.eq.${currentUuid},friend_id.eq.${currentChatUuid}),and(user_id.eq.${currentChatUuid},friend_id.eq.${currentUuid})`)
+    .or(`and(user_id.eq.${state.currentUuid},friend_id.eq.${state.currentChatUuid}),and(user_id.eq.${state.currentChatUuid},friend_id.eq.${state.currentUuid})`)
     .maybeSingle();
 
     if(error) {
@@ -659,13 +658,13 @@ async function checkFriendStatus() {
 }
 
 async function message(targetUserId, targetUsername, updateHistory = true) {
-    const currentNavigationVersion = ++navigationVersion;
+    const currentNavigationVersion = ++state.navigationVersion;
 
-    currentChatUuid = targetUserId;
-    currentChatUsername = targetUsername;
+    state.currentChatUuid = targetUserId;
+    state.currentChatUsername = targetUsername;
 
-    let messageId = [currentUuid, currentChatUuid].sort().join("_");
-    currentConversationUuid = messageId;
+    let messageId = [state.currentUuid, state.currentChatUuid].sort().join("_");
+    state.currentConversationUuid = messageId;
 
     if (updateHistory) {
         const url = new URL(window.location.href);
@@ -680,21 +679,21 @@ async function message(targetUserId, targetUsername, updateHistory = true) {
     showChatPanel();
     updateCurrentConversationHeader();
 
-    await subscribeToMessages(currentConversationUuid);
+    await subscribeToMessages(state.currentConversationUuid);
 
-    if(currentNavigationVersion !== navigationVersion) {
+    if(currentNavigationVersion !== state.navigationVersion) {
         return;
     }
 
-    await loadMessage(currentConversationUuid, currentNavigationVersion);
+    await loadMessage(state.currentConversationUuid, currentNavigationVersion);
 
-    if(currentNavigationVersion !== navigationVersion) {
+    if(currentNavigationVersion !== state.navigationVersion) {
         return;
     }
 
     refreshFriendPresence();
 
-    if (isMobile) {
+    if (state.isMobile) {
         showChatsMobile();
     }
     return;
@@ -788,7 +787,7 @@ btnSentMessage.addEventListener("click", (event) => {
 });
 
 async function sendMessage() {
-    if (!currentChatUuid || !(await isUserActive(currentChatUuid))) {
+    if (!state.currentChatUuid || !(await isUserActive(state.currentChatUuid))) {
         showPopUp("This user account is currently deactivated, Cannot send message or files");
         return;
     }
@@ -803,10 +802,10 @@ async function sendMessage() {
             .from('messages')
             .insert([
                 {
-                    sender_id: currentUuid,
-                    receiver_id: currentChatUuid,
+                    sender_id: state.currentUuid,
+                    receiver_id: state.currentChatUuid,
                     message: actualMessage,
-                    conversation_id: currentConversationUuid,
+                    conversation_id: state.currentConversationUuid,
                     type: "text"
                 },
             ])
@@ -854,7 +853,7 @@ function addLongPressListener(element) {
                     .from('messages')
                     .delete()
                     .eq('id', messageId)
-                    .eq("sender_id", currentUuid);
+                    .eq("sender_id", state.currentUuid);
 
                 if (deleteError) {
                     console.error("Error deleting message row:", deleteError.message);
@@ -908,7 +907,7 @@ function scrollMessageContainerToBottom(messageContainer) {
     });
 }
 
-async function loadMessage(expectedConversationUuid = currentConversationUuid, expectedNavigationVersion = navigationVersion) {
+async function loadMessage(expectedConversationUuid = state.currentConversationUuid, expectedNavigationVersion = state.navigationVersion) {
 
     if (!expectedConversationUuid) {
         return;
@@ -924,7 +923,7 @@ async function loadMessage(expectedConversationUuid = currentConversationUuid, e
         console.error("failed to load messages");
         return;
     } else {
-        if (expectedConversationUuid !== currentConversationUuid || expectedNavigationVersion !== navigationVersion) {
+        if (expectedConversationUuid !== state.currentConversationUuid || expectedNavigationVersion !== state.navigationVersion) {
             return;
         }
 
@@ -959,11 +958,11 @@ async function loadMessage(expectedConversationUuid = currentConversationUuid, e
             const div = document.createElement("div");
             div.dataset.messageId = msg.id;
 
-            if (msg.sender_id === currentUuid) {
+            if (msg.sender_id === state.currentUuid) {
                 addLongPressListener(div);
             }
 
-            div.classList.add("d-flex", "flex-column", msg.sender_id === currentUuid ? "align-items-end" : "align-items-start", "mb-3", "msg-container");
+            div.classList.add("d-flex", "flex-column", msg.sender_id === state.currentUuid ? "align-items-end" : "align-items-start", "mb-3", "msg-container");
 
             const timeMessage = document.createElement("p");
             timeMessage.classList.add("mb-0", "text-nowrap", "time-hover");
@@ -984,9 +983,9 @@ async function loadMessage(expectedConversationUuid = currentConversationUuid, e
                 case "text": {
                     const message = document.createElement("p");
 
-                    message.classList.add("mb-0", msg.sender_id === currentUuid ? "bg-primary" : "some-class", "p-2");
+                    message.classList.add("mb-0", msg.sender_id === state.currentUuid ? "bg-primary" : "some-class", "p-2");
                     message.style.borderRadius = "5px";
-                    if (msg.sender_id !== currentUuid) {
+                    if (msg.sender_id !== state.currentUuid) {
                         message.style.backgroundColor = "#4d4d4d";
                     }
                     message.style.whiteSpace = "pre-wrap";
@@ -1097,7 +1096,7 @@ async function loadMessage(expectedConversationUuid = currentConversationUuid, e
 
             fragment.appendChild(div);
         });
-        if (expectedConversationUuid !== currentConversationUuid || expectedNavigationVersion !== navigationVersion) {
+        if (expectedConversationUuid !== state.currentConversationUuid || expectedNavigationVersion !== state.navigationVersion) {
             return;
         }
 
@@ -1132,9 +1131,9 @@ function backButtonMobile() {
 
 function handleDeviceChange(event) {
     if (event.matches) {
-        isMobile = true;
+        state.isMobile = true;
     } else {
-        isMobile = false;
+        state.isMobile = false;
 
         const els = document.querySelectorAll(".middle, .sidebar-left, .sidebar-right");
         els.forEach(el => {
@@ -1153,27 +1152,27 @@ window.addEventListener("popstate", async () => {
     const chatUserId = url.searchParams.get("chat");
 
     if (!chatUserId) {
-        navigationVersion++;
+        state.navigationVersion++;
         showEmptyChatPanel();
 
-        if (isMobile) {
+        if (state.isMobile) {
             backButtonMobile();
         }
 
         return;
     }
 
-    const friend = allChatFriends.find((friendRow) => {
-        const friendId = friendRow.user_id === currentUuid ? friendRow.friend_id : friendRow.user_id;
+    const friend = state.allChatFriends.find((friendRow) => {
+        const friendId = friendRow.user_id === state.currentUuid ? friendRow.friend_id : friendRow.user_id;
 
         return friendId === chatUserId;
     });
 
     if (!friend) {
-        navigationVersion++;
+        state.navigationVersion++;
         showEmptyChatPanel();
 
-        if (isMobile) {
+        if (state.isMobile) {
             backButtonMobile();
         }
 
@@ -1200,7 +1199,7 @@ async function subscribeToMessages(conversationUuid) {
             await supabaseClient.removeChannel(previousChannel);
         }
 
-        if (realtimeCleanupStarted || conversationUuid !== currentConversationUuid) {
+        if (realtimeCleanupStarted || conversationUuid !== state.currentConversationUuid) {
             return;
         }
 
@@ -1216,7 +1215,7 @@ async function subscribeToMessages(conversationUuid) {
                 },
                 async (payload) => {
                     console.log("Change detected:", payload.eventType);
-                    const currentNavigationVersion = navigationVersion;
+                    const currentNavigationVersion = state.navigationVersion;
                     await loadMessage(conversationUuid, currentNavigationVersion);
                 }
             )
@@ -1283,12 +1282,12 @@ function updateFriendStatus(isOnline) {
 }
 
 function refreshFriendPresence() {
-    if (!presenceChannel || !currentChatUuid) return;
+    if (!presenceChannel || !state.currentChatUuid) return;
 
-    const state = presenceChannel.presenceState();
-    const activeUsers = Object.values(state).flat();
+    const channelState = presenceChannel.presenceState();
+    const activeUsers = Object.values(channelState).flat();
 
-    const friendIsOnline = activeUsers.some((presence) => presence.user_id === currentChatUuid);
+    const friendIsOnline = activeUsers.some((presence) => presence.user_id === state.currentChatUuid);
     updateFriendStatus(friendIsOnline);
 }
 
@@ -1316,8 +1315,8 @@ async function subscribeToPresence() {
         .subscribe(async (status) => {
             if (status === "SUBSCRIBED") {
                 await presenceChannel.track({
-                    user_id: currentUuid,
-                    username: currentChatUsername,
+                    user_id: state.currentUuid,
+                    username: state.currentChatUsername,
                     online_at: new Date().toISOString()
                 });
             }
@@ -1354,8 +1353,8 @@ document.addEventListener("DOMContentLoaded", async () => {
             .get("chat");
 
         if (initialChatUserId) {
-            const friend = allChatFriends.find((friendRow) => {
-                const friend_id = friendRow.user_id === currentUuid ? friendRow.friend_id : friendRow.user_id;
+            const friend = state.allChatFriends.find((friendRow) => {
+                const friend_id = friendRow.user_id === state.currentUuid ? friendRow.friend_id : friendRow.user_id;
 
                 return friend_id === initialChatUserId;
             });
@@ -1398,7 +1397,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         chatSearchInput.addEventListener("input", (event) => {
             const searchTerm = event.target.value;
             const results = searchChatFriends(searchTerm);
-            displayChatFriends(results, currentUuid);
+            displayChatFriends(results, state.currentUuid);
         });
     }
 
@@ -1482,7 +1481,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     async function uploadFile(file, customType) {
-        if (!currentChatUuid || !(await isUserActive(currentChatUuid))) {
+        if (!state.currentChatUuid || !(await isUserActive(state.currentChatUuid))) {
             showPopUp("This user account is currently deactivated, Cannot send message or files");
             return;
         }
@@ -1504,9 +1503,9 @@ document.addEventListener("DOMContentLoaded", async () => {
             .from('messages')
             .insert([
                 {
-                    sender_id: currentUuid,
-                    receiver_id: currentChatUuid,
-                    conversation_id: currentConversationUuid,
+                    sender_id: state.currentUuid,
+                    receiver_id: state.currentChatUuid,
+                    conversation_id: state.currentConversationUuid,
                     type: customType,
                     file_name: fileName,
                     storage_path: uploadData.path
@@ -1543,7 +1542,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                     if (activeSearch.trim()) {
                         displaySearchResults(filteredUsers, "No users match your search");
                     } else {
-                        displaySearchResults(allUsers, "No other users yet");
+                        displaySearchResults(state.allUsers, "No other users yet");
                     }
                 }
             }
