@@ -1,7 +1,6 @@
-import { supabaseClient } from "../core/supabaseClient.js"
-import { logOut } from "../homePage.js";
-import { loadCurrentUserProfile } from "../features/authProfile.js";
-import { showPopUp } from "../ui/popup.js";
+import { loadCurrentUserProfile, logOut,showPopUp } from "../homePage.js";
+import { getCurrentUser, updateUsername, setProfileStatus } from "../api/profiles.js";
+import { createSupportRequest, createDeactivationRequest } from "../api/support.js";
 
 
 let isUpdatingUsername = false;
@@ -12,9 +11,9 @@ if (contactBtn) {
     contactBtn.addEventListener("click", async (event) => {
         event.preventDefault();
 
-        const { data: userData, error: userError } = await supabaseClient.auth.getUser();
+        const { user, error: userError } = await getCurrentUser();
 
-        if (userError || !userData.user) {
+        if (userError || !user) {
             showPopUp("Session expired. Please log in again.");
             return;
         }
@@ -22,7 +21,7 @@ if (contactBtn) {
         const message = prompt("What is your issue or feedback?");
 
         if (message === null) {
-            showPopUp("Account Deletion Cancelled");
+            showPopUp("Support message cancelled.");
             return;
         }
 
@@ -38,13 +37,7 @@ if (contactBtn) {
             return;
         }
 
-        const { error } = await supabaseClient
-            .from("support")
-            .insert({
-                user_id: userData.user.id,
-                user_email: userData.user.email,
-                message: message.trim()
-            });
+        const { error } = await createSupportRequest(user, trimmedMessage);
 
         if (error) {
             showPopUp("Error sending message.");
@@ -62,9 +55,9 @@ if (deletetBtn) {
     deletetBtn.addEventListener("click", async (event) => {
         event.preventDefault();
 
-        const { data: userData, error: userError } = await supabaseClient.auth.getUser();
+        const { user, error: userError } = await getCurrentUser();
 
-        if (userError || !userData.user) {
+        if (userError || !user) {
             showPopUp("Session expired. Please log in again.");
             return;
         }
@@ -72,7 +65,7 @@ if (deletetBtn) {
         const message = prompt("Why are u deactivating ur account?");
 
             if (message === null) {
-                showPopUp("Account Deletion Cancelled");
+                showPopUp("Account deactivation cancelled.");
                 return;
             }
 
@@ -88,13 +81,7 @@ if (deletetBtn) {
                 return;
             }
 
-            const { error } = await supabaseClient
-                .from("account deactivation requests")
-                .insert({
-                    user_id: userData.user.id,
-                    user_email: userData.user.email,
-                    message: trimmedMessage
-                });
+            const { error } = await createDeactivationRequest(user, trimmedMessage);
 
             if (error) {
                 showPopUp("Error sending message.");
@@ -102,15 +89,11 @@ if (deletetBtn) {
                 return;
             }
 
-            const { error2 } = await supabaseClient
-                .from('profiles')
-                .update({ status: false })
-                .eq("id", userData.user.id)
-                .select();
+            const { error: statusError } = await setProfileStatus(user.id, false);
 
-            if(error2) {
+            if(statusError) {
                 showPopUp("Error while deactivating account.");
-                console.error("Error insert error:", error2.message);
+                console.error("Error updating account status:", statusError.message);
                 return;
             }
 
@@ -160,9 +143,9 @@ if (btnApplyChanges) {
             return;
         }
 
-        const { data: userData, error: userError } = await supabaseClient.auth.getUser();
+        const { user, error: userError } = await getCurrentUser();
 
-        if (userError || !userData.user) {
+        if (userError || !user) {
             showPopUp("Session expired. Please log in again.");
             return;
         }
@@ -193,11 +176,7 @@ if (btnApplyChanges) {
         // Set flag to prevent race conditions
         isUpdatingUsername = true;
 
-        const { data, error } = await supabaseClient
-            .from('profiles')
-            .update({ username: usernameInput })
-            .eq("id", userData.user.id)
-            .select();
+        const { error } = await updateUsername(user.id, usernameInput);
 
         if (error) {
             showPopUp("Error updating username: " + error.message);

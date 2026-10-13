@@ -11,11 +11,7 @@ const ASSETS = [
   '/images/favicon_io/android-chrome-192x192.png',
   '/images/favicon_io/android-chrome-512x512.png'
 
-  // '/src/homePage.js',
-  // '/src/account/account.js',
-  // '/src/account/loginEmail.js',
-  // '/src/account/loginGoogle.js',
-  // '/src/account/registerEmail.js'
+  // Page entry modules are bundled by Vite; only built assets belong in this cache.
 ];
 
 self.addEventListener('install', (event) => {

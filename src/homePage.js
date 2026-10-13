@@ -1,71 +1,4 @@
-import { supabaseClient } from "./core/supabaseClient.js";
-import { registerSW } from "./core/registerServiceWorker.js";
-registerSW();
-import { state } from './state/appState.js';
-import { showPopUp } from './ui/popup.js';
-import { showChatsMobile, backButtonMobile, handleDeviceChange } from './ui/responsive.js';
-import { 
-    apiGetProfileStatus, 
-    apiGetProfileDetails, 
-    apiCheckProfileExists, 
-    apiCreateProfile, 
-    apiGetProfilesByIds 
-} from './api/profiles.js';
-
-import {
-    apiGetConnectedUserIds,
-    apiCheckExistingFriendRequest,
-    apiCreateFriendRequest,
-    apiGetFriendRequests,
-    apiCancelFriendRequest,
-    apiAcceptFriendRequest,
-    apiDeclineFriendRequest,
-    apiUnfriend,
-    apiCheckFriendStatus
-} from './api/friends.js';
-
-import {
-    apiSendMessage,
-    apiGetMessageForDeletion,
-    apiDeleteMessage,
-    apiDeleteFileFromStorage,
-    apiGetMessages,
-    apiCreateSignedUrls,
-    apiUploadFile,
-    apiSendFileMessage
-} from './api/messages.js';
-
-import { 
-    LOGIN_PAGE_URL, 
-    checkUserSession, 
-    createProfileRow, 
-    loadCurrentUserProfile, 
-    isUserActive 
-} from './features/authProfile.js';
-
-import {
-    loadUsers,
-    searchUsers,
-    bindAddFriendButtons,
-    loadFriendRequests,
-    searchChatFriends,
-    checkFriendStatus,
-    bindFriendRequestButtons,
-    bindCurrentFriendButtons,
-    bindChatButtons
-} from './features/friends.js';
-
-import {
-    showEmptyChatPanel,
-    sendMessage,
-    subscribeToPresence,
-    cleanupRealtimeChannels,
-    refreshUsernameDependentViews
-} from './features/chat.js';
-
-
-
-import { fetchUsers } from "./fetchData/fetchUsers.js";
+import { supabaseClient } from "./config/supabaseClient.js";
 import {
     displaySearchResults,
     displayFriendRequests,
@@ -73,12 +6,96 @@ import {
     displayChatFriends
 } from "./fetchData/friendLists.js";
 import imageCompression from "browser-image-compression";
+import {
+    getCurrentSession,
+    getCurrentUser,
+    getProfile,
+    createProfileIfMissing,
+    listActiveProfiles,
+    isUserActive as checkUserActive
+} from "./api/profiles.js";
+import {
+    getFriendRequestsWithProfiles,
+    findExistingRelationship,
+    createFriendRequest,
+    listRelationshipBetweenUsers,
+    cancelFriendRequest,
+    acceptFriendRequest,
+    declineFriendRequest,
+    removeFriend,
+    listRelationshipsForUser
+} from "./api/friends.js";
+import {
+    conversationIdForUsers,
+    listMessages,
+    createTextMessage,
+    createFileMessage,
+    getMessageForDeletion,
+    deleteMessage,
+    createSignedUrls,
+    uploadChatFile,
+    deleteChatFile
+} from "./api/messages.js";
+import { LOGIN_PAGE_URL, PRESENCE_CHANNEL_NAME, MOBILE_BREAKPOINT } from "./core/constants.js";
+import { resetChatState, resetSessionState } from "./state/appState.js";
 
-const mediaQuery = window.matchMedia("(max-width: 768px)");
+let currentUuid = null;                 // Your own logged-in user ID
+let currentChatUuid = null;             // The user ID of the person you are chatting with
+let currentChatUsername = "";           // The username of the person you are chatting with
+let currentConversationUuid = null;     // The unique ID of the active chat room/message thread
+let allChatFriends = [];                // List of all your confirmed friends
+let isRefreshingUsernameViews = false;  // True if the UI is currently updating usernames
+let navigationVersion = 0; // fast navigation protection for fast back and forward
 
+const mediaQuery = window.matchMedia(MOBILE_BREAKPOINT);
+let isMobile = false;
+
+async function checkUserSession() {
+    const { session, error: sessionError } = await getCurrentSession();
+    if (sessionError || !session) {
+        window.location.replace(LOGIN_PAGE_URL);
+        return null;
+    }
+
+    const userUUID = session.user.id;
+    currentUuid = userUUID;
+
+    const { data: profile, error: profileError } = await getProfile(userUUID, "status");
+
+    if (profileError) {
+        console.error('Failed to load profile:', profileError?.message);
+
+        // keep the local session when profile request fail
+        // a temporary network or supabase error should not sign out the user
+        return session;
+    }
+
+
+    if (!profile) {
+        return session;
+    }
+
+    if (profile?.status === false) {
+        await supabaseClient.auth.signOut();
+        alert("Account is currently Deactivated\n\nEmail: jobparado06@gmail.com with the subject Account Reactivation Webtalk for account to be active again");
+        window.location.replace(LOGIN_PAGE_URL);
+        return null;
+    }
+
+
+    return session;
+}
+
+async function createProfileRow(session) {
+    const { error } = await createProfileIfMissing(session);
+
+    if (error) {
+        console.error("Profile creation failed", error.message);
+    }
+}
 
 export async function logOut() {
-    cleanupRealtimeChannels(profilesChannel, friendsChannel);
+    await cleanupRealtimeChannels();
 
     const { error } = await supabaseClient.auth.signOut({ scope: "local" });
 
@@ -87,15 +104,313 @@ export async function logOut() {
         return;
     }
 
-    state.currentUuid = null;
-    state.currentChatUuid = null;
-    state.currentChatUsername = "";
-    state.currentConversationUuid = null;
-    state.allChatFriends = [];
-    state.isRefreshingUsernameViews = false;
+    resetSessionState();
+    currentUuid = null;
+    currentChatUuid = null;
+    currentChatUsername = "";
+    currentConversationUuid = null;
+    allChatFriends = [];
+    isRefreshingUsernameViews = false;
 
 
     window.location.replace(LOGIN_PAGE_URL);
+}
+
+export async function loadCurrentUserProfile() {
+    const { user, error: userError } = await getCurrentUser();
+
+    if (userError || !user) {
+        window.location.replace(LOGIN_PAGE_URL);
+        return;
+    }
+
+    const { data: profile, error: profileError } =
+        await getProfile(user.id, "email, username, id");
+
+    if (profileError) {
+        console.error("Failed to load profile:", profileError.message);
+        return;
+    }
+
+    if (!profile) {
+        return;
+    }
+
+    const usernameInput = document.getElementById("username");
+    const emailInput = document.getElementById("email");
+
+    if (usernameInput) {
+        usernameInput.value = profile?.username ?? "";
+    }
+
+    if (emailInput) {
+        emailInput.value = profile?.email ?? "";
+    }
+
+}
+
+let allUsers = [];
+
+async function getConnectedUserIds() {
+    if (!currentUuid) {
+        return new Set();
+    }
+
+    const { data, error } = await listRelationshipsForUser(currentUuid);
+
+    if (error) {
+        console.error("Failed to load existing friend relationships:", error.message);
+        return new Set();
+    }
+
+    const connectedIds = new Set();
+    (data || []).forEach((row) => {
+        if (row.user_id && row.user_id !== currentUuid) {
+            connectedIds.add(row.user_id);
+        }
+        if (row.friend_id && row.friend_id !== currentUuid) {
+            connectedIds.add(row.friend_id);
+        }
+    });
+
+    return connectedIds;
+}
+
+async function isUserActive(userId) {
+    return checkUserActive(userId);
+}
+
+async function loadUsers() {
+    const { data: users, error } = await listActiveProfiles(currentUuid);
+    if (error) {
+        console.error("Error fetching users:", error.message);
+    }
+    const connectedIds = await getConnectedUserIds();
+
+    allUsers = (users || []).filter((user) => !connectedIds.has(user.id));
+
+    displaySearchResults(allUsers, "No other users yet");
+}
+
+function searchUsers(searchTerm) {
+    const normalized = searchTerm.trim().toLowerCase();
+
+    if (!normalized) {
+        return allUsers;
+    }
+
+    return allUsers.filter((user) => user.username?.toLowerCase().includes(normalized));
+}
+
+
+function bindAddFriendButtons() {
+    const resultsContainer = document.getElementById("search-results");
+
+    if (!resultsContainer) {
+        console.error("search-results not found");
+        return;
+    }
+
+    resultsContainer.addEventListener("click", (event) => {
+        const clickedButton = event.target.closest("button[data-user-id]");
+        if (!clickedButton) return;
+
+        const targetUserUuid = clickedButton.dataset.userId;
+
+
+        sendFriendRequest(targetUserUuid);
+    });
+}
+
+async function sendFriendRequest(targetUserUuid) {
+    if (!targetUserUuid || targetUserUuid === currentUuid) {
+        showPopUp("Invalid friend target.");
+        return;
+    }
+
+    const { data: existingRows, error: existingError } =
+        await findExistingRelationship(currentUuid, targetUserUuid);
+
+    if (existingError) {
+        showPopUp(`Failed to validate existing request: ${existingError.message}`);
+        return;
+    }
+
+    if (existingRows && existingRows.length > 0) {
+        await loadUsers();
+        showPopUp("This user is already in your friend flow.");
+        return;
+    }
+
+    const { data, error } = await createFriendRequest(currentUuid, targetUserUuid);
+
+    if (error) {
+        if (error.code === "23505") {
+            showPopUp("Friend request already exists.");
+            return;
+        }
+
+        showPopUp(`Failed to send friend request: ${error.message}`);
+        return;
+    }
+
+    showPopUp(`Friend request created`);
+    await loadFriendRequests();
+    await loadUsers();
+}
+
+export function showPopUp(text) {
+    const popupContainer = document.getElementById("container-top");
+
+    if(!popupContainer) {
+        return;
+    }
+
+    popupContainer.textContent = "";
+
+    const alertDiv = document.createElement("div");
+    alertDiv.className = "alert alert-primary";
+    alertDiv.setAttribute("role", "alert");
+    alertDiv.textContent = text;
+
+    popupContainer.appendChild(alertDiv);
+
+    // cancel the old timer so it cannot remove this new popup early.
+    clearTimeout(window.webTalkPopupTimeout);
+
+    // start a fresh five second timer for the newest popup.
+    window.webTalkPopupTimeout = setTimeout(() => {
+        popupContainer.textContent = "";
+    }, 5000);
+}
+
+async function fetchFriendRequests() {
+    // No logged-in user means there is nothing to load.
+    if (!currentUuid) {
+        return [];
+    }
+
+    // Get friend requests involving the current user.
+    const { data: requests, error: requestsError } =
+        await getFriendRequestsWithProfiles(currentUuid);
+
+    if (requestsError) {
+        console.error("Failed to fetch friend requests:", requestsError.message);
+        showPopUp(`Failed to load friend requests: ${requestsError.message}`);
+        return [];
+    }
+
+    // No friends or requests found.
+    if (!requests || requests.length === 0) {
+        return [];
+    }
+
+    return requests;
+}
+
+function searchChatFriends(searchTerm) {
+    const normalized = searchTerm.trim().toLowerCase();
+
+    if (!normalized) {
+        return allChatFriends;
+    }
+
+    return allChatFriends.filter((friendRow) =>
+        (friendRow.other_username || "").toLowerCase().includes(normalized)
+    );
+}
+
+async function loadFriendRequests() {
+    const requests = await fetchFriendRequests();
+    const acceptedFriends = requests.filter((requestRow) => requestRow.status === "accepted");
+    const pendingRequests = requests.filter((requestRow) => requestRow.status === "pending");
+
+    allChatFriends = acceptedFriends.map((requestRow) => ({
+        ...requestRow,
+        other_username: requestRow.user_id === currentUuid
+            ? requestRow.receiver_username
+            : requestRow.sender_username,
+    }));
+
+    displayChatFriends(allChatFriends, currentUuid);
+    displayCurrentFriends(acceptedFriends, currentUuid);
+    displayFriendRequests(pendingRequests, currentUuid);
+}
+
+function getVisibleTabName() {
+    const visibleTab = document.querySelector(".tab-content.is-visible");
+    return visibleTab?.dataset.tabContent || "chats";
+}
+
+function updateCurrentConversationHeader() {
+    const friendName = document.getElementById("friend-name");
+
+    if (!friendName) {
+        return;
+    }
+
+    const displayName = currentChatUsername
+        ? currentChatUsername.charAt(0).toUpperCase() + currentChatUsername.slice(1)
+        : "Friend Name";
+
+    friendName.textContent = displayName;
+}
+
+async function refreshUsernameDependentViews(changedProfileId = null, changedUsername = null) {
+    if (isRefreshingUsernameViews) {
+        return;
+    }
+
+    isRefreshingUsernameViews = true;
+
+    try {
+        const visibleTab = getVisibleTabName();
+
+        if (visibleTab === "chats") {
+            await loadFriendRequests();
+        }
+
+        if (visibleTab === "friends") {
+            await loadUsers();
+            await loadFriendRequests();
+        }
+
+        if (changedProfileId && changedProfileId === currentChatUuid && changedUsername) {
+            currentChatUsername = changedUsername;
+            updateCurrentConversationHeader();
+        }
+
+        if (changedProfileId && changedProfileId === currentUuid) {
+            await loadCurrentUserProfile();
+        }
+    } finally {
+        isRefreshingUsernameViews = false;
+    }
+}
+
+function showChatPanel() {
+    const content1 = document.querySelector(".content-1");
+    const content2 = document.querySelector(".content-2");
+
+    if (content1) {
+        content1.style.display = "none";
+    }
+
+    if (content2) {
+        content2.classList.add("is-visible");
+    }
+
+    // Force layout reflow so env(safe-area-inset-bottom) recalculates on PWA
+    requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+            const bottomArea = document.querySelector(".bottom-area");
+            if (bottomArea) {
+                bottomArea.style.paddingBottom = '';
+                void bottomArea.offsetHeight;
+                bottomArea.style.paddingBottom = 'calc(10px + env(safe-area-inset-bottom))';
+            }
+        });
+    });
 }
 
 const closeChatBtn = document.getElementById("btn-close-chat");
@@ -103,19 +418,274 @@ const closeChatBtn = document.getElementById("btn-close-chat");
 closeChatBtn.addEventListener("click", (event) => {
     showEmptyChatPanel();
 
-    state.navigationVersion++;
+    navigationVersion++;
 
     const url = new URL(window.location.href);
     url.searchParams.delete("chat");
     history.pushState({}, "", url)
 
-    if (state.isMobile) {
+    if (isMobile) {
         backButtonMobile();
     }
 });
 
+function showEmptyChatPanel() {
+    const content1 = document.querySelector(".content-1");
+    const content2 = document.querySelector(".content-2");
+    const messageContainer = document.getElementById("message-container");
+    const friendName = document.getElementById("friend-name");
+
+    if (content1) {
+        content1.style.display = "flex";
+    }
+
+    if (content2) {
+        content2.classList.remove("is-visible");
+    }
+
+    if (messageContainer) {
+        messageContainer.textContent = "";
+    }
+
+    if (friendName) {
+        friendName.textContent = "Friend Name";
+    }
+
+    resetChatState();
+    currentChatUuid = null;
+    currentChatUsername = "";
+    currentConversationUuid = null;
+}
+
+async function handleFriendRequestAction(action, requestId, targetUserId = null, targetUsername = "") {
+    if (!requestId) {
+        showPopUp("Missing request id.");
+        return;
+    }
+
+    if (action === "cancel") {
+        const { data, error } = await cancelFriendRequest(requestId, currentUuid);
+
+        if (error) {
+            showPopUp(`Cancel failed: ${error.message}`);
+            return;
+        }
+
+        if (!data || data.length === 0) {
+            showPopUp("Cancel failed: no request was removed. Check RLS policy.");
+            return;
+        }
+
+        showPopUp("Friend request canceled.");
+        await loadFriendRequests();
+        await loadUsers();
+        return;
+    }
+
+    if (action === "accept") {
+        const { data, error } = await acceptFriendRequest(requestId, currentUuid);
+
+        if (error) {
+            showPopUp(`Accept failed: ${error.message}`);
+            return;
+        }
+
+        if (!data || data.length === 0) {
+            showPopUp("Accept failed: no request was updated. Check RLS policy.");
+            return;
+        }
+
+        showPopUp("Friend request accepted.");
+        await loadFriendRequests();
+        await loadUsers();
+        return;
+    }
+
+    if (action === "decline") {
+        const { data, error } = await declineFriendRequest(requestId, currentUuid);
+
+        if (error) {
+            showPopUp(`Decline failed: ${error.message}`);
+            return;
+        }
+
+        if (!data || data.length === 0) {
+            showPopUp("Decline failed: no request was removed. Check RLS policy.");
+            return;
+        }
+
+        showPopUp("Friend request declined.");
+        await loadFriendRequests();
+        await loadUsers();
+        return;
+    }
+
+    if (action === "unfriend") {
+        if(!confirm("Remove this friend? You'll need to send a new request to add them again.")) {
+            return;
+        }
+
+        const { data, error } = await removeFriend(requestId, currentUuid);
+
+        if (error) {
+            showPopUp(`Unfriend failed: ${error.message}`);
+            return;
+        }
+
+        if (!data || data.length === 0) {
+            showPopUp("Unfriend failed: no row was deleted.");
+            return;
+        }
+
+        showEmptyChatPanel();
+        showPopUp("Friend removed.");
+        await loadFriendRequests();
+        await loadUsers();
+        return;
+    }
+
+    if (action === "message") {
+        message(targetUserId, targetUsername);
+    }
+}
+
+async function checkFriendStatus() {
+
+    if(!currentUuid || !currentChatUuid) return;
+
+    const { data: friends, error } =
+        await listRelationshipBetweenUsers(currentUuid, currentChatUuid);
+
+    if(error) {
+        console.error("Error checking friendship status:", error.message);
+        return;
+    }
+
+    if (!friends || friends.status !== "accepted") {
+        showPopUp("This chat is no longer available.");
+        showEmptyChatPanel();
+    }
+}
+
+async function message(targetUserId, targetUsername, updateHistory = true) {
+    const currentNavigationVersion = ++navigationVersion;
+
+    currentChatUuid = targetUserId;
+    currentChatUsername = targetUsername;
+
+    const messageId = conversationIdForUsers(currentUuid, currentChatUuid);
+    currentConversationUuid = messageId;
+
+    if (updateHistory) {
+        const url = new URL(window.location.href);
+        url.searchParams.set("chat", targetUserId);
+        history.pushState(
+            { chatUserId: targetUserId},
+            "",
+            url
+        );
+    }
+
+    showChatPanel();
+    updateCurrentConversationHeader();
+
+    await subscribeToMessages(currentConversationUuid);
+
+    if(currentNavigationVersion !== navigationVersion) {
+        return;
+    }
+
+    await loadMessage(currentConversationUuid, currentNavigationVersion);
+
+    if(currentNavigationVersion !== navigationVersion) {
+        return;
+    }
+
+    refreshFriendPresence();
+
+    if (isMobile) {
+        showChatsMobile();
+    }
+    return;
+}
+
+function bindFriendRequestButtons() {
+    const requestList = document.getElementById("friend-request-list");
+
+    if (!requestList) {
+        console.error("friend-request-list not found");
+        return;
+    }
+
+    requestList.addEventListener("click", async (event) => {
+        const clickedButton = event.target.closest("button[data-request-id][data-action]");
+        if (!clickedButton) return;
+
+        const requestId = clickedButton.dataset.requestId;
+        const action = clickedButton.dataset.action;
+
+        const targetUserId = clickedButton.dataset.targetUserId || null;
+        const targetUsername = clickedButton.dataset.targetUsername || "";
+
+        await handleFriendRequestAction(action, requestId, targetUserId, targetUsername);
+    });
+}
+
+function bindCurrentFriendButtons() {
+    const currentFriendsList = document.getElementById("current-friends-list");
+
+    if (!currentFriendsList) {
+        console.error("current-friends-list not found");
+        return;
+    }
+
+    currentFriendsList.addEventListener("click", async (event) => {
+        const clickedButton = event.target.closest("button[data-request-id][data-action]");
+        if (!clickedButton) return;
+
+        const requestId = clickedButton.dataset.requestId;
+        const action = clickedButton.dataset.action;
+
+        const targetUserId = clickedButton.dataset.targetUserId || null;
+        const targetUsername = clickedButton.dataset.targetUsername || "";
+
+        await handleFriendRequestAction(action, requestId, targetUserId, targetUsername);
+    });
+}
+
+function bindChatButtons() {
+    const chatList = document.getElementById("chat-list");
+
+    if (!chatList) {
+        console.error("chat-list not found");
+        return;
+    }
+
+    chatList.addEventListener("click", async (event) => {
+        const clickedButton = event.target.closest("button[data-request-id][data-action]");
 
 
+        if (clickedButton) {
+            const requestId = clickedButton.dataset.requestId;
+            const action = clickedButton.dataset.action;
+            const targetUserId = clickedButton.dataset.targetUserId || null;
+            const targetUsername = clickedButton.dataset.targetUsername || "";
+
+            await handleFriendRequestAction(action, requestId, targetUserId, targetUsername);
+
+            return;
+        }
+
+        // open chat if the main button was not clicked so theres 2 way to open it
+        const clickedRow = event.target.closest("li.current-chat");
+
+        if(!clickedRow) {
+            return;
+        }
+
+        await message(clickedRow.dataset.targetUserId, clickedRow.dataset.targetUsername);
+    });
+}
 
 let userMessage = document.getElementById("user-message");
 let btnSentMessage = document.getElementById("btn-send-message");
@@ -126,36 +696,369 @@ btnSentMessage.addEventListener("click", (event) => {
     sendMessage();
 });
 
+async function sendMessage() {
+    if (!currentChatUuid || !(await isUserActive(currentChatUuid))) {
+        showPopUp("This user account is currently deactivated, Cannot send message or files");
+        return;
+    }
+
+    if (userMessage.value && userMessage.value.trim().length > 0) {
+        const actualMessage = userMessage.value;
+        userMessage.value = "";
+        userMessage.blur();
+        userMessage.focus();
+
+        const { error } = await createTextMessage({
+            sender_id: currentUuid,
+            receiver_id: currentChatUuid,
+            message: actualMessage,
+            conversation_id: currentConversationUuid,
+            type: "text"
+        });
+
+        if (error) {
+            console.error("Failed to send message: ", error.message);
+            showPopUp("Message failed to send.");
+            return
+        }
+    } else {
+        showPopUp("Please Enter a message");
+    }
+
+}
+
+function addLongPressListener(element) {
+    let pressTimer;
+
+    const startPress = (e) => {
+        pressTimer = window.setTimeout(async () => {
+            const messageId = element.dataset.messageId;
+            const confirmDelete = confirm("Delete your selected message?");
+            if (confirmDelete) {
+
+
+                const { data: messages, error } = await getMessageForDeletion(messageId);
+
+                if (error || !messages) {
+                    console.error("Error loading message:", error?.message || "Message not found");
+                    showPopUp("Message could not be deleted.");
+                    return;
+                }
+
+                if (messages.type !== "text") {
+                    await DeleteFileFromBucket(messages.storage_path, messages.file_name);
+                }
+
+                const { error: deleteError } = await deleteMessage(messageId, currentUuid);
+
+                if (deleteError) {
+                    console.error("Error deleting message row:", deleteError.message);
+                    showPopUp("Message could not be deleted.");
+                } else {
+                    element.remove();
+                    showPopUp("Message successfully deleted.");
+                }
+            }
+        }, 1500);
+    };
+
+    const cancelPress = () => clearTimeout(pressTimer);
+
+    element.addEventListener('mousedown', startPress);
+    element.addEventListener('mouseup', cancelPress);
+    element.addEventListener('mouseleave', cancelPress);
+    element.addEventListener('touchstart', startPress);
+    element.addEventListener('touchend', cancelPress);
+}
 
 
 
+async function DeleteFileFromBucket(storagePath, fallbackFileName) {
+    const pathToDelete = storagePath || (fallbackFileName ? `uploads/${fallbackFileName}` : null);
+
+    if (!pathToDelete) {
+        console.error("Error Deleting From Bucket: missing storage path");
+        return;
+    }
+
+    const { error } = await deleteChatFile(pathToDelete);
+
+    if (error) {
+        console.error("Error Deleting From Bucket:", error.message);
+    }
+}
+
+function scrollMessageContainerToBottom(messageContainer) {
+    if (!messageContainer) {
+        return;
+    }
+
+    requestAnimationFrame(() => {
+        messageContainer.scrollTop = messageContainer.scrollHeight;
+
+        requestAnimationFrame(() => {
+            messageContainer.scrollTop = messageContainer.scrollHeight;
+        });
+    });
+}
+
+async function loadMessage(expectedConversationUuid = currentConversationUuid, expectedNavigationVersion = navigationVersion) {
+
+    if (!expectedConversationUuid) {
+        return;
+    }
+
+    const { data: messages, error } = await listMessages(expectedConversationUuid);
+
+    if (error) {
+        console.error("failed to load messages");
+        return;
+    } else {
+        if (expectedConversationUuid !== currentConversationUuid || expectedNavigationVersion !== navigationVersion) {
+            return;
+        }
+
+        let messageContainer = document.getElementById("message-container");
+        const fragment = document.createDocumentFragment();
+
+        const filePaths = messages
+            .filter(msg => msg.type !== "text" && msg.storage_path)
+            .map(msg => msg.storage_path);
+
+        let signedUrlMap = {};
+
+        if (filePaths.length > 0) {
+            const { data: signedUrls, error: signedError } = await createSignedUrls(filePaths);
+
+            if (signedError) {
+                console.error("Failed to create signed URLs:", signedError.message);
+            } else {
+                signedUrls.forEach(item => {
+                    if (item.signedUrl) {
+                        signedUrlMap[item.path] = item.signedUrl;
+                    }
+                });
+            }
+        }
+
+        messages.forEach((msg) => {
+
+            const div = document.createElement("div");
+            div.dataset.messageId = msg.id;
+
+            if (msg.sender_id === currentUuid) {
+                addLongPressListener(div);
+            }
+
+            div.classList.add("d-flex", "flex-column", msg.sender_id === currentUuid ? "align-items-end" : "align-items-start", "mb-3", "msg-container");
+
+            const timeMessage = document.createElement("p");
+            timeMessage.classList.add("mb-0", "text-nowrap", "time-hover");
+
+            const userLocale = navigator.language || "en-PH";
+
+            const localTime = new Intl.DateTimeFormat(userLocale, {
+                dateStyle: "medium",
+                timeStyle: "short",
+            }).format(new Date(msg.created_at));
+
+            timeMessage.textContent = localTime;
+            timeMessage.style.color = "#a6abb1";
+            timeMessage.style.fontSize = "13px";
+
+            // added braces so the every element doenst conflict on my switch lol
+            switch (msg.type) {
+                case "text": {
+                    const message = document.createElement("p");
+
+                    message.classList.add("mb-0", msg.sender_id === currentUuid ? "bg-primary" : "some-class", "p-2");
+                    message.style.borderRadius = "5px";
+                    if (msg.sender_id !== currentUuid) {
+                        message.style.backgroundColor = "#4d4d4d";
+                    }
+                    message.style.whiteSpace = "pre-wrap";
+                    message.style.wordBreak = "break-word";
+                    message.style.maxWidth = "90%";
+                    message.textContent = msg.message;
+
+                    div.append(timeMessage, message);
+                    break;
+                }
+                case "image": {
+                    const image = document.createElement("img");
+
+                    const imageUrl = signedUrlMap[msg.storage_path] || ""
+
+                    image.src = imageUrl;
+                    image.style.borderRadius = "10px";
+                    image.loading = "eager";
+                    image.decoding = "async";
+                    image.style.width = "250px";
+                    image.addEventListener("load", () => {
+                        scrollMessageContainerToBottom(messageContainer);
+                    });
+
+                    image.style.cursor = "pointer";
+                    image.title = "Open image in a new tab";
+
+                    image.addEventListener("click", () => {
+                        if(imageUrl) {
+                            window.open(imageUrl, "_blank", "noopener,noreferrer");
+                        }
+                    });
+
+                    div.append(timeMessage, image);
+
+                    break;
+                }
+                case "file": {
+                    const link = document.createElement("p");
+
+                    link.classList.add("mb-0", "bg-primary", "p-2");
+                    link.style.borderRadius = "5px";
+                    link.style.maxWidth = "90%";
+
+                    const anchor = document.createElement("a");
+                    anchor.style.color = "#DEE3E9";
+                    anchor.href = signedUrlMap[msg.storage_path] || "#";
+                    anchor.textContent = msg.file_name;
+                    anchor.target = "_blank";
+                    link.append(anchor);
+
+                    div.append(timeMessage, link);
+                    break;
+                }
+                case "video": {
+                    const video = document.createElement("video");
+
+                    video.style.borderRadius = "10px";
+                    video.style.width = "300px";
+                    video.controls = true;
+                    video.preload = "metadata";
+                    video.addEventListener("loadedmetadata", () => {
+                        scrollMessageContainerToBottom(messageContainer);
+                    });
+
+                    const source = document.createElement("source");
+                    source.src = signedUrlMap[msg.storage_path] || "";
+
+                    source.type = "video/mp4";
+
+                    video.append(source);
+                    div.append(timeMessage, video);
+                    break;
+                }
+                case "audio": {
+                    const audio = document.createElement("audio");
+
+                    audio.controls = true;
+                    audio.preload = "metadata";
+                    audio.addEventListener("loadedmetadata", () => {
+                        scrollMessageContainerToBottom(messageContainer);
+                    });
+
+                    const source = document.createElement("source");
+                    source.src = signedUrlMap[msg.storage_path] || "";
+
+                    source.type = "audio/mpeg";
+
+                    audio.append(source);
+                    div.append(timeMessage, audio);
+                    break;
+                }
+                default: {
+                    const message = document.createElement("p");
+
+                    message.classList.add("mb-0", "bg-primary", "p-1");
+                    message.style.borderRadius = "5px";
+                    message.style.whiteSpace = "pre-wrap";
+                    message.style.wordBreak = "break-word";
+                    message.style.maxWidth = "90%";
+                    message.textContent = "Error Message";
+
+                    div.append(timeMessage, message);
+                }
+            }
+
+            fragment.appendChild(div);
+        });
+        if (expectedConversationUuid !== currentConversationUuid || expectedNavigationVersion !== navigationVersion) {
+            return;
+        }
+
+        messageContainer.replaceChildren(fragment);
+        scrollMessageContainerToBottom(messageContainer);
+    }
+
+}
+
+function showChatsMobile() {
+    const middleContent = document.querySelector(".middle");
+    const sidebarLeft = document.querySelector(".sidebar-left");
+    const sidebarRight = document.querySelector(".sidebar-right");
+
+    if (middleContent) middleContent.style.display = "none";
+    if (sidebarLeft) sidebarLeft.style.display = "none";
+    if (sidebarRight) sidebarRight.style.display = "flex";
+}
+
+function backButtonMobile() {
+    const middleContent = document.querySelector(".middle");
+    const sidebarLeft = document.querySelector(".sidebar-left");
+    const sidebarRight = document.querySelector(".sidebar-right");
+
+    if (middleContent) middleContent.style.display = "";
+    if (sidebarLeft) sidebarLeft.style.display = "";
+    if (sidebarRight) sidebarRight.style.display = "";
+
+    const content2 = document.querySelector(".sidebar-right .content-2");
+    if (content2) content2.classList.remove("is-visible");
+}
+
+function handleDeviceChange(event) {
+    if (event.matches) {
+        isMobile = true;
+    } else {
+        isMobile = false;
+
+        const els = document.querySelectorAll(".middle, .sidebar-left, .sidebar-right");
+        els.forEach(el => {
+            el.style.display = "";
+        });
+
+        const content2 = document.querySelector(".sidebar-right .content-2");
+        const content1 = document.querySelector(".sidebar-right .content-1");
+        if (content2) content2.classList.remove("is-visible");
+        if (content1) content1.style.display = "";
+    }
+}
 
 window.addEventListener("popstate", async () => {
     const url = new URL(window.location.href);
     const chatUserId = url.searchParams.get("chat");
 
     if (!chatUserId) {
-        state.navigationVersion++;
+        navigationVersion++;
         showEmptyChatPanel();
 
-        if (state.isMobile) {
+        if (isMobile) {
             backButtonMobile();
         }
 
         return;
     }
 
-    const friend = state.allChatFriends.find((friendRow) => {
-        const friendId = friendRow.user_id === state.currentUuid ? friendRow.friend_id : friendRow.user_id;
+    const friend = allChatFriends.find((friendRow) => {
+        const friendId = friendRow.user_id === currentUuid ? friendRow.friend_id : friendRow.user_id;
 
         return friendId === chatUserId;
     });
 
     if (!friend) {
-        state.navigationVersion++;
+        navigationVersion++;
         showEmptyChatPanel();
 
-        if (state.isMobile) {
+        if (isMobile) {
             backButtonMobile();
         }
 
@@ -168,6 +1071,145 @@ window.addEventListener("popstate", async () => {
 
 let profilesChannel = null;
 let friendsChannel = null;
+let messageChannel = null;
+let messageSubscriptionTask = Promise.resolve();
+let realtimeCleanupStarted = false;
+
+
+async function subscribeToMessages(conversationUuid) {
+    messageSubscriptionTask = messageSubscriptionTask.then(async () => {
+        const previousChannel = messageChannel;
+        messageChannel = null;
+
+        if (previousChannel) {
+            await supabaseClient.removeChannel(previousChannel);
+        }
+
+        if (realtimeCleanupStarted || conversationUuid !== currentConversationUuid) {
+            return;
+        }
+
+        const newChannel = supabaseClient
+            .channel(`chat-${conversationUuid}`)
+            .on(
+                "postgres_changes",
+                {
+                    event: "*",
+                    schema: "public",
+                    table: "messages",
+                    filter: `conversation_id=eq.${conversationUuid}`
+                },
+                async (payload) => {
+                    console.log("Change detected:", payload.eventType);
+                    const currentNavigationVersion = navigationVersion;
+                    await loadMessage(conversationUuid, currentNavigationVersion);
+                }
+            )
+            .subscribe();
+
+        messageChannel = newChannel;
+    });
+
+    await messageSubscriptionTask;
+}
+
+
+let presenceChannel = null;
+
+async function cleanupRealtimeChannels() {
+    realtimeCleanupStarted = true;
+
+    const channelEntries = [
+        ["profiles", profilesChannel],
+        ["friends", friendsChannel],
+        ["message", messageChannel],
+        ["presence", presenceChannel],
+    ];
+
+    await Promise.all(
+        channelEntries
+            .filter(([, channel]) => channel)
+            .map(([, channel]) => supabaseClient.removeChannel(channel))
+    );
+
+    if (profilesChannel === channelEntries[0][1]) profilesChannel = null;
+    if (friendsChannel === channelEntries[1][1]) friendsChannel = null;
+    if (messageChannel === channelEntries[2][1]) messageChannel = null;
+    if (presenceChannel === channelEntries[3][1]) presenceChannel = null;
+}
+
+function updateFriendStatus(isOnline) {
+    const statusText = document.getElementById("friend-online-status");
+    const onlineIcon = document.getElementById("online-icon");
+
+    if (!statusText) {
+        return;
+    }
+    if (!onlineIcon) {
+        return
+    }
+
+    onlineIcon.style.height = "10px";
+    onlineIcon.style.width = "10px";
+    onlineIcon.style.borderRadius = '50%';
+    onlineIcon.style.marginRight = "3px";
+    onlineIcon.style.marginTop = "5px";
+
+    if (isOnline) {
+        statusText.textContent = "Currently Online";
+        onlineIcon.style.background = "green";
+        onlineIcon.style.border = "1px solid green";
+
+    } else {
+        statusText.textContent = "Currently Offline";
+        onlineIcon.style.background = "lightgray";
+        onlineIcon.style.border = "1px solid lightgray";
+    }
+}
+
+function refreshFriendPresence() {
+    if (!presenceChannel || !currentChatUuid) return;
+
+    const state = presenceChannel.presenceState();
+    const activeUsers = Object.values(state).flat();
+
+    const friendIsOnline = activeUsers.some((presence) => presence.user_id === currentChatUuid);
+    updateFriendStatus(friendIsOnline);
+}
+
+async function subscribeToPresence() {
+    if (realtimeCleanupStarted) {
+        return;
+    }
+
+    const previousChannel = presenceChannel;
+    presenceChannel = null;
+
+    if (previousChannel) {
+        await supabaseClient.removeChannel(previousChannel);
+    }
+
+    if (realtimeCleanupStarted) {
+        return;
+    }
+
+    const newChannel = supabaseClient
+        .channel(PRESENCE_CHANNEL_NAME)
+        .on("presence", { event: "sync" }, () => {
+            refreshFriendPresence();
+        })
+        .subscribe(async (status) => {
+            if (status === "SUBSCRIBED") {
+                await presenceChannel.track({
+                    user_id: currentUuid,
+                    username: currentChatUsername,
+                    online_at: new Date().toISOString()
+                });
+            }
+        });
+
+    presenceChannel = newChannel;
+}
 
 document.addEventListener("DOMContentLoaded", async () => {
     // safe-area timing bug — env() values aren't ready on cold launch
@@ -186,6 +1228,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     mediaQuery.addEventListener("change", handleDeviceChange);
 
     if (session && navigator.onLine) {
+        await createProfileRow(session);
+        subscribeToPresence();
         await loadCurrentUserProfile();
         await loadUsers();
         await loadFriendRequests();
@@ -195,12 +1239,15 @@ document.addEventListener("DOMContentLoaded", async () => {
             .get("chat");
 
         if (initialChatUserId) {
-            const friend = state.allChatFriends.find((friendRow) => {
-                const friend_id = friendRow.user_id === state.currentUuid ? friendRow.friend_id : friendRow.user_id;
+            const friend = allChatFriends.find((friendRow) => {
+                const friend_id = friendRow.user_id === currentUuid ? friendRow.friend_id : friendRow.user_id;
 
                 return friend_id === initialChatUserId;
             });
 
+            if (friend) {
+                await message(initialChatUserId, friend.other_username, false);
+            };
         }
 
 
@@ -236,7 +1283,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         chatSearchInput.addEventListener("input", (event) => {
             const searchTerm = event.target.value;
             const results = searchChatFriends(searchTerm);
-            displayChatFriends(results, state.currentUuid);
+            displayChatFriends(results, currentUuid);
         });
     }
 
@@ -320,7 +1367,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     async function uploadFile(file, customType) {
-        if (!state.currentChatUuid || !(await isUserActive(state.currentChatUuid))) {
+        if (!currentChatUuid || !(await isUserActive(currentChatUuid))) {
             showPopUp("This user account is currently deactivated, Cannot send message or files");
             return;
         }
@@ -329,14 +1376,21 @@ document.addEventListener("DOMContentLoaded", async () => {
         const filePath = `uploads/${Date.now()}-${file.name}`;
 
 
-        const { data: uploadData, error: uploadError } = await apiUploadFile(filePath, file);
+        const { data: uploadData, error: uploadError } = await uploadChatFile(filePath, file);
 
         if (uploadError) {
             console.error("Upload Error:", uploadError.message);
             return;
         }
 
-        const { data, error: insertError } = await apiSendFileMessage(state.currentUuid, state.currentChatUuid, state.currentConversationUuid, customType, fileName, uploadData.path);
+        const { error: insertError } = await createFileMessage({
+            sender_id: currentUuid,
+            receiver_id: currentChatUuid,
+            conversation_id: currentConversationUuid,
+            type: customType,
+            file_name: fileName,
+            storage_path: uploadData.path
+        });
 
         if (insertError) {
             console.error("Upload Error:", insertError.message);
@@ -367,7 +1421,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                     if (activeSearch.trim()) {
                         displaySearchResults(filteredUsers, "No users match your search");
                     } else {
-                        displaySearchResults(state.allUsers, "No other users yet");
+                        displaySearchResults(allUsers, "No other users yet");
                     }
                 }
             }
@@ -400,5 +1454,5 @@ document.addEventListener("DOMContentLoaded", async () => {
 });
 
 window.addEventListener("beforeunload", () => {
-    cleanupRealtimeChannels(profilesChannel, friendsChannel);
+    cleanupRealtimeChannels();
 });

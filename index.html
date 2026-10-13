@@ -4,12 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login Account Page</title>
+
     <link rel="manifest" href="/site.webmanifest">
     <link rel="icon" type="image/x-icon" href="./images/favicon_io/favicon.ico">
     <link rel="stylesheet" href="./node_modules/bootstrap/dist/css/bootstrap.css">
     <link rel="stylesheet" href="./css/LoginCreate.css">
-    <script type="module" src="./src/account/loginEmail.js"></script>
-    <script type="module" src="./src/account/loginGoogle.js"></script>
+    <script type="module" src="./src/pages/login.js"></script>
     <link rel="stylesheet" href="./node_modules/bootstrap-icons/font/bootstrap-icons.css">
 </head>
 <body>
@@ -39,9 +39,9 @@
                 <label for="password" class="form-label">Password</label>
                 <input type="password" class="form-control input-field" id="password" required>
             </div>
-            <div id="toggle-password-login">
-                <input type="checkbox" class="checkbox" onclick="togglePassword()">
-                <label for="showPassword">Show Password</label>
+            <div id="password-toggle-login">
+                <input type="checkbox" class="checkbox" id="toggle-password-login">
+                <label for="toggle-password-login">Show Password</label>
             </div>
             <button type="submit" class="btn btn-primary btn-submit" id="btn-login-email">Sign in</button>
 
@@ -74,17 +74,6 @@
         </div>
     </div>
 
-    <script>
-        function togglePassword() {
-            var str = document.getElementById("password");
-            if (str.type === "password") {
-                str.type = "text";
-            } else {
-                str.type = "password";
-            }
-        }
-    </script>
-    <script src="./node_modules/bootstrap/dist/js/bootstrap.js"></script>
-    <script type="module" src="/src/core/analytics.js"></script>
+    <script type="module" src="./src/analytics.js"></script>
 </body>
 </html>
