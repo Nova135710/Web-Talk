@@ -1,4 +1,4 @@
-import { supabaseClient } from "../config/supabaseClient.js";
+import { supabaseClient } from "../core/supabaseClient.js"
 
 const HOME_PAGE_URL = "/homePage.html";
 
