@@ -1,4 +1,4 @@
-import { supabaseClient } from "../config/supabaseClient.js";
+import { supabaseClient } from "../core/supabaseClient.js";
 
 export function getUsernameFromEmail(email) {
     return email ? email.split("@")[0] : "new_user";
@@ -72,3 +72,19 @@ export async function isUserActive(userId) {
     const { data, error } = await getProfile(userId, "status");
     return !error && data?.status === true;
 }
+
+// Aliases for compatibility
+export const apiGetProfileStatus = (userId) => getProfile(userId, "status");
+export const apiGetProfileDetails = (userId) => getProfile(userId, "email, username, id");
+export const apiCheckProfileExists = (userId) => getProfile(userId, "id, username");
+export const apiCreateProfile = (userId, email, username) => {
+    return supabaseClient.from("profiles").insert({
+        id: userId,
+        email: email ?? null,
+        username,
+        status: true,
+    });
+};
+export const apiGetProfilesByIds = (userIds) => {
+    return supabaseClient.from("profiles").select("id, username").in("id", userIds);
+};

@@ -1,33 +1,29 @@
-export const appState = {
+export const state = {
     currentUuid: null,
     currentChatUuid: null,
     currentChatUsername: "",
     currentConversationUuid: null,
-    allUsers: [],
     allChatFriends: [],
-    navigationVersion: 0,
+    allUsers: [],
     isRefreshingUsernameViews: false,
+    navigationVersion: 0,
     isMobile: false,
-    realtimeCleanupStarted: false,
-    channels: {
-        profiles: null,
-        friends: null,
-        messages: null,
-        presence: null,
-    },
 };
 
+// Aliased export for compatibility
+export const appState = state;
+
 export function resetChatState() {
-    appState.currentChatUuid = null;
-    appState.currentChatUsername = "";
-    appState.currentConversationUuid = null;
+    state.currentChatUuid = null;
+    state.currentChatUsername = "";
+    state.currentConversationUuid = null;
 }
 
 export function resetSessionState() {
-    appState.currentUuid = null;
-    appState.allUsers = [];
-    appState.allChatFriends = [];
-    appState.navigationVersion = 0;
-    appState.isRefreshingUsernameViews = false;
+    state.currentUuid = null;
+    state.allUsers = [];
+    state.allChatFriends = [];
+    state.navigationVersion = 0;
+    state.isRefreshingUsernameViews = false;
     resetChatState();
 }
