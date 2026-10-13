@@ -106,7 +106,7 @@ export function displayCurrentFriends(acceptedFriends, currentUuid) {
 		const profileDiv = document.createElement("div");
 		profileDiv.className = "current-friend";
 
-		const friendListIcon = document.createElement("li");
+		const friendListIcon = document.createElement("i");
 		friendListIcon.className = "bi bi-person-fill";
 		
 		profileDiv.appendChild(friendListIcon);
@@ -125,8 +125,8 @@ export function displayCurrentFriends(acceptedFriends, currentUuid) {
 		messageButton.title = "message this friend";
 		messageButton.className = "btn btn-primary btn-sm message-btn";
 
-		const messsageIcon = document.createElement("li");
-		messsageIcon.classList = "bi bi-chat-dots";
+		const messsageIcon = document.createElement("i");
+		messsageIcon.className = "bi bi-chat-dots";
 
 		messageButton.appendChild(messsageIcon);
 
@@ -142,8 +142,8 @@ export function displayCurrentFriends(acceptedFriends, currentUuid) {
 		unfriendButton.title = "unfriend this friend";
 		unfriendButton.className = "btn btn-danger btn-sm unfriend-btn";
 
-		const unfriendIcon = document.createElement("li");
-		unfriendIcon.classList = "bi bi-person-dash";
+		const unfriendIcon = document.createElement("i");
+		unfriendIcon.className = "bi bi-person-dash";
 
 		unfriendButton.appendChild(unfriendIcon);
 
@@ -183,12 +183,12 @@ export function displaySearchResults(users, emptyMessage = "No users found") {
 		listItem.className = "list-group-item d-flex justify-content-between align-items-center add-friends";
 
 		const wrapper = document.createElement("div");
-		wrapper.classList = "d-flex align-items-center gap-2";
+		wrapper.className = "d-flex align-items-center gap-2";
 
 		const addFriendIcon = document.createElement("div");
 		addFriendIcon.classList = "add-friend";
 
-		const friendIcon = document.createElement("li");
+		const friendIcon = document.createElement("i");
 		friendIcon.classList = "bi bi-person-plus";
 
 		addFriendIcon.appendChild(friendIcon);
@@ -235,12 +235,12 @@ export function displayFriendRequests(requests, currentUuid) {
 		listItem.className = "list-group-item d-flex justify-content-between align-items-center friend-requests";
 
 		const wrapper = document.createElement("div");
-		wrapper.classList = "d-flex align-items-center gap-2";
+		wrapper.className = "d-flex align-items-center gap-2";
 
 		const friendIcon = document.createElement("div");
 		friendIcon.classList = "incoming-request";
 
-		const friendListIcon = document.createElement("li");
+		const friendListIcon = document.createElement("i");
 		friendListIcon.className = "bi bi-person-exclamation";
 
 		friendIcon.appendChild(friendListIcon);
