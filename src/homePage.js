@@ -43,6 +43,18 @@ import {
     isUserActive 
 } from './features/authProfile.js';
 
+import {
+    loadUsers,
+    searchUsers,
+    bindAddFriendButtons,
+    loadFriendRequests,
+    searchChatFriends,
+    checkFriendStatus,
+    bindFriendRequestButtons,
+    bindCurrentFriendButtons,
+    bindChatButtons
+} from './features/friends.js';
+
 
 
 import { fetchUsers } from "./fetchData/fetchUsers.js";
@@ -81,193 +93,20 @@ export async function logOut() {
 
 
 
-async function getConnectedUserIds() {
-    if (!state.currentUuid) {
-        return new Set();
-    }
-
-    const { data, error } = await apiGetConnectedUserIds(state.currentUuid);
-
-    if (error) {
-        console.error("Failed to load existing friend relationships:", error.message);
-        return new Set();
-    }
-
-    const connectedIds = new Set();
-    (data || []).forEach((row) => {
-        if (row.user_id && row.user_id !== state.currentUuid) {
-            connectedIds.add(row.user_id);
-        }
-        if (row.friend_id && row.friend_id !== state.currentUuid) {
-            connectedIds.add(row.friend_id);
-        }
-    });
-
-    return connectedIds;
-}
-
-async function loadUsers() {
-    const users = await fetchUsers();
-    const connectedIds = await getConnectedUserIds();
-
-    state.allUsers = (users || []).filter((user) => !connectedIds.has(user.id));
-
-    displaySearchResults(state.allUsers, "No other users yet");
-}
-
-function searchUsers(searchTerm) {
-    const normalized = searchTerm.trim().toLowerCase();
-
-    if (!normalized) {
-        return state.allUsers;
-    }
-
-    return state.allUsers.filter((user) => user.username?.toLowerCase().includes(normalized));
-}
 
 
-function bindAddFriendButtons() {
-    const resultsContainer = document.getElementById("search-results");
-
-    if (!resultsContainer) {
-        console.error("search-results not found");
-        return;
-    }
-
-    resultsContainer.addEventListener("click", (event) => {
-        const clickedButton = event.target.closest("button[data-user-id]");
-        if (!clickedButton) return;
-
-        const targetUserUuid = clickedButton.dataset.userId;
 
 
-        sendFriendRequest(targetUserUuid);
-    });
-}
-
-async function sendFriendRequest(targetUserUuid) {
-    if (!targetUserUuid || targetUserUuid === state.currentUuid) {
-        showPopUp("Invalid friend target.");
-        return;
-    }
-
-    const { data: existingRows, error: existingError } = await apiCheckExistingFriendRequest(state.currentUuid, targetUserUuid);
-
-    if (existingError) {
-        showPopUp(`Failed to validate existing request: ${existingError.message}`);
-        return;
-    }
-
-    if (existingRows && existingRows.length > 0) {
-        await loadUsers();
-        showPopUp("This user is already in your friend flow.");
-        return;
-    }
-
-    const { data, error } = await apiCreateFriendRequest(state.currentUuid, targetUserUuid);
-
-    if (error) {
-        if (error.code === "23505") {
-            showPopUp("Friend request already exists.");
-            return;
-        }
-
-        showPopUp(`Failed to send friend request: ${error.message}`);
-        return;
-    }
-
-    showPopUp(`Friend request created`);
-    await loadFriendRequests();
-    await loadUsers();
-}
 
 
-async function fetchFriendRequests() {
-    // No logged-in user means there is nothing to load.
-    if (!state.currentUuid) {
-        return [];
-    }
 
-    // Get friend requests involving the current user.
-    const { data: requests, error: requestsError } = await apiGetFriendRequests(state.currentUuid);
 
-    // Stop if the request failed.
-    if (requestsError) {
-        console.error("Failed to fetch friend requests:", requestsError.message);
-        showPopUp(`Failed to load friend requests: ${requestsError.message}`);
-        return [];
-    }
 
-    // No friends or requests found.
-    if (!requests || requests.length === 0) {
-        return [];
-    }
 
-    // Collect the IDs of everyone in the friend relationships.
-    const uniqueUserIds = [...new Set(
-        requests.flatMap((requestRow) => [
-            requestRow.user_id,
-            requestRow.friend_id
-        ])
-    )];
 
-    // Get usernames for those users.
-    const { data: profileRows, error: profilesError } = await apiGetProfilesByIds(uniqueUserIds);
 
-    // Stop if the profile lookup failed.
-    if (profilesError) {
-        console.error("Failed to fetch usernames:", profilesError.message);
-        showPopUp(`Failed to load usernames: ${profilesError.message}`);
-        return [];
-    }
 
-    // Make a lookup table so we can find a username using a user ID.
-    const usernameById = new Map(
-        (profileRows || []).map((profile) => [
-            profile.id,
-            profile.username
-        ])
-    );
 
-    // Add the sender and receiver usernames to each request.
-    // Deactivated users are intentionally kept here so old chats remain visible.
-    return requests.map((requestRow) => ({
-        ...requestRow,
-        sender_username:
-            usernameById.get(requestRow.user_id) || "Unknown user",
-        receiver_username:
-            usernameById.get(requestRow.friend_id) || "Unknown user",
-    }));
-}
-
-function searchChatFriends(searchTerm) {
-    const normalized = searchTerm.trim().toLowerCase();
-
-    if (!normalized) {
-        return state.allChatFriends;
-    }
-
-    return state.allChatFriends.filter((friendRow) =>
-        (friendRow.other_username || "").toLowerCase().includes(normalized)
-    );
-}
-
-async function loadFriendRequests() {
-    const requests = await fetchFriendRequests();
-    const acceptedFriends = requests.filter((requestRow) => requestRow.status === "accepted");
-    const pendingRequests = requests.filter((requestRow) => requestRow.status === "pending");
-
-    state.allChatFriends = acceptedFriends.map((requestRow) => ({
-        ...requestRow,
-        other_username: requestRow.user_id === state.currentUuid
-            ? requestRow.receiver_username
-            : requestRow.sender_username,
-    }));
-
-    displayChatFriends(state.allChatFriends, state.currentUuid);
-    displayCurrentFriends(acceptedFriends, state.currentUuid);
-    displayFriendRequests(pendingRequests, state.currentUuid);
-}
 
 function getVisibleTabName() {
     const visibleTab = document.querySelector(".tab-content.is-visible");
@@ -361,7 +200,7 @@ closeChatBtn.addEventListener("click", (event) => {
     }
 });
 
-function showEmptyChatPanel() {
+export function showEmptyChatPanel() {
     const content1 = document.querySelector(".content-1");
     const content2 = document.querySelector(".content-2");
     const messageContainer = document.getElementById("message-container");
@@ -388,116 +227,8 @@ function showEmptyChatPanel() {
     state.currentConversationUuid = null;
 }
 
-async function handleFriendRequestAction(action, requestId, targetUserId = null, targetUsername = "") {
-    if (!requestId) {
-        showPopUp("Missing request id.");
-        return;
-    }
 
-    if (action === "cancel") {
-        const { data, error } = await apiCancelFriendRequest(requestId, state.currentUuid);
-
-        if (error) {
-            showPopUp(`Cancel failed: ${error.message}`);
-            return;
-        }
-
-        if (!data || data.length === 0) {
-            showPopUp("Cancel failed: no request was removed. Check RLS policy.");
-            return;
-        }
-
-        showPopUp("Friend request canceled.");
-        await loadFriendRequests();
-        await loadUsers();
-        return;
-    }
-
-    if (action === "accept") {
-        const { data, error } = await apiAcceptFriendRequest(requestId, state.currentUuid);
-
-        if (error) {
-            showPopUp(`Accept failed: ${error.message}`);
-            return;
-        }
-
-        if (!data || data.length === 0) {
-            showPopUp("Accept failed: no request was updated. Check RLS policy.");
-            return;
-        }
-
-        showPopUp("Friend request accepted.");
-        await loadFriendRequests();
-        await loadUsers();
-        return;
-    }
-
-    if (action === "decline") {
-        const { data, error } = await apiDeclineFriendRequest(requestId, state.currentUuid);
-
-        if (error) {
-            showPopUp(`Decline failed: ${error.message}`);
-            return;
-        }
-
-        if (!data || data.length === 0) {
-            showPopUp("Decline failed: no request was removed. Check RLS policy.");
-            return;
-        }
-
-        showPopUp("Friend request declined.");
-        await loadFriendRequests();
-        await loadUsers();
-        return;
-    }
-
-    if (action === "unfriend") {
-        if(!confirm("Remove this friend? You'll need to send a new request to add them again.")) {
-            return;
-        }
-
-        const { data, error } = await apiUnfriend(requestId, state.currentUuid);
-
-        if (error) {
-            showPopUp(`Unfriend failed: ${error.message}`);
-            return;
-        }
-
-        if (!data || data.length === 0) {
-            showPopUp("Unfriend failed: no row was deleted.");
-            return;
-        }
-
-        showEmptyChatPanel();
-        showPopUp("Friend removed.");
-        await loadFriendRequests();
-        await loadUsers();
-        return;
-    }
-
-    if (action === "message") {
-        message(targetUserId, targetUsername);
-    }
-}
-
-async function checkFriendStatus() {
-
-    if(!state.currentUuid || !state.currentChatUuid) return;
-
-    let { data: friends, error } = await apiCheckFriendStatus(state.currentUuid, state.currentChatUuid);
-
-    if(error) {
-        console.error("Error checking friendship status:", error.message);
-        return;
-    }
-
-    if (!friends || friends.status !== "accepted") {
-        showPopUp("This chat is no longer available.");
-        showEmptyChatPanel();
-    }
-}
-
-async function message(targetUserId, targetUsername, updateHistory = true) {
+export async function message(targetUserId, targetUsername, updateHistory = true) {
     const currentNavigationVersion = ++state.navigationVersion;
 
     state.currentChatUuid = targetUserId;
@@ -539,83 +270,6 @@ async function message(targetUserId, targetUsername, updateHistory = true) {
     return;
 }
 
-function bindFriendRequestButtons() {
-    const requestList = document.getElementById("friend-request-list");
-
-    if (!requestList) {
-        console.error("friend-request-list not found");
-        return;
-    }
-
-    requestList.addEventListener("click", async (event) => {
-        const clickedButton = event.target.closest("button[data-request-id][data-action]");
-        if (!clickedButton) return;
-
-        const requestId = clickedButton.dataset.requestId;
-        const action = clickedButton.dataset.action;
-
-        const targetUserId = clickedButton.dataset.targetUserId || null;
-        const targetUsername = clickedButton.dataset.targetUsername || "";
-
-        await handleFriendRequestAction(action, requestId, targetUserId, targetUsername);
-    });
-}
-
-function bindCurrentFriendButtons() {
-    const currentFriendsList = document.getElementById("current-friends-list");
-
-    if (!currentFriendsList) {
-        console.error("current-friends-list not found");
-        return;
-    }
-
-    currentFriendsList.addEventListener("click", async (event) => {
-        const clickedButton = event.target.closest("button[data-request-id][data-action]");
-        if (!clickedButton) return;
-
-        const requestId = clickedButton.dataset.requestId;
-        const action = clickedButton.dataset.action;
-
-        const targetUserId = clickedButton.dataset.targetUserId || null;
-        const targetUsername = clickedButton.dataset.targetUsername || "";
-
-        await handleFriendRequestAction(action, requestId, targetUserId, targetUsername);
-    });
-}
-
-function bindChatButtons() {
-    const chatList = document.getElementById("chat-list");
-
-    if (!chatList) {
-        console.error("chat-list not found");
-        return;
-    }
-
-    chatList.addEventListener("click", async (event) => {
-        const clickedButton = event.target.closest("button[data-request-id][data-action]");
-
-
-        if (clickedButton) {
-            const requestId = clickedButton.dataset.requestId;
-            const action = clickedButton.dataset.action;
-            const targetUserId = clickedButton.dataset.targetUserId || null;
-            const targetUsername = clickedButton.dataset.targetUsername || "";
-
-            await handleFriendRequestAction(action, requestId, targetUserId, targetUsername);
-
-            return;
-        }
-
-        // open chat if the main button was not clicked so theres 2 way to open it
-        const clickedRow = event.target.closest("li.current-chat");
-
-        if(!clickedRow) {
-            return;
-        }
-
-        await message(clickedRow.dataset.targetUserId, clickedRow.dataset.targetUsername);
-    });
-}
 
 let userMessage = document.getElementById("user-message");
 let btnSentMessage = document.getElementById("btn-send-message");
