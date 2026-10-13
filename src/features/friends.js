@@ -15,7 +15,7 @@ import {
 } from '../api/friends.js';
 
 // We import these two from homePage for now until we extract the Chat logic next!
-import { message, showEmptyChatPanel } from '../homePage.js'; 
+import { message, showEmptyChatPanel } from './chat.js';
 
 export async function getConnectedUserIds() {
     if (!state.currentUuid) return new Set();
