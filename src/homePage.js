@@ -22,6 +22,16 @@ import {
     apiUnfriend,
     apiCheckFriendStatus
 } from './api/friends.js';
+import {
+    apiSendMessage,
+    apiGetMessageForDeletion,
+    apiDeleteMessage,
+    apiDeleteFileFromStorage,
+    apiGetMessages,
+    apiCreateSignedUrls,
+    apiUploadFile,
+    apiSendFileMessage
+} from './api/messages.js';
 
 
 
@@ -719,18 +729,7 @@ async function sendMessage() {
         userMessage.blur();
         userMessage.focus();
 
-        const { data, error } = await supabaseClient
-            .from('messages')
-            .insert([
-                {
-                    sender_id: state.currentUuid,
-                    receiver_id: state.currentChatUuid,
-                    message: actualMessage,
-                    conversation_id: state.currentConversationUuid,
-                    type: "text"
-                },
-            ])
-            .select()
+       const { data, error } = await apiSendMessage(state.currentUuid, state.currentChatUuid, state.currentConversationUuid, actualMessage);
 
         if (error) {
             console.error("Failed to send message: ", error.message);
@@ -752,12 +751,7 @@ function addLongPressListener(element) {
             const confirmDelete = confirm("Delete your selected message?");
             if (confirmDelete) {
 
-
-                let { data: messages, error } = await supabaseClient
-                    .from('messages')
-                    .select('type,file_name,storage_path')
-                    .eq('id', messageId)
-                    .single() 
+                let { data: messages, error } = await apiGetMessageForDeletion(messageId);
                     
                 showPopUp("Message Successfully deleted");
 
@@ -770,11 +764,7 @@ function addLongPressListener(element) {
                     await DeleteFileFromBucket(messages.storage_path, messages.file_name);
                 }
 
-                const { error: deleteError } = await supabaseClient
-                    .from('messages')
-                    .delete()
-                    .eq('id', messageId)
-                    .eq("sender_id", state.currentUuid);
+                const { error: deleteError } = await apiDeleteMessage(messageId, state.currentUuid);
 
                 if (deleteError) {
                     console.error("Error deleting message row:", deleteError.message);
@@ -804,10 +794,7 @@ async function DeleteFileFromBucket(storagePath, fallbackFileName) {
         return;
     }
 
-    const { error } = await supabaseClient
-        .storage
-        .from('chat_files')
-        .remove([pathToDelete]);
+    const { error } = await apiDeleteFileFromStorage(pathToDelete);
 
     if (error) {
         console.error("Error Deleting From Bucket:", error.message);
@@ -834,11 +821,7 @@ async function loadMessage(expectedConversationUuid = state.currentConversationU
         return;
     }
 
-    let { data: messages, error } = await supabaseClient
-        .from('messages')
-        .select('id, created_at, sender_id, message, type, file_path, file_name, storage_path')
-        .eq('conversation_id', expectedConversationUuid)
-        .order('created_at', { ascending: true })
+    let { data: messages, error } = await apiGetMessages(expectedConversationUuid);
 
     if (error) {
         console.error("failed to load messages");
@@ -858,10 +841,7 @@ async function loadMessage(expectedConversationUuid = state.currentConversationU
         let signedUrlMap = {};
 
         if (filePaths.length > 0) {
-            const { data: signedUrls, error: signedError } = await supabaseClient
-                .storage
-                .from('chat_files')
-                .createSignedUrls(filePaths, 3600); // 1 hour expiration of temporary url of files
+            const { data: signedUrls, error: signedError } = await apiCreateSignedUrls(filePaths);
 
             if (signedError) {
                 console.error("Failed to create signed URLs:", signedError.message);
@@ -1371,28 +1351,14 @@ document.addEventListener("DOMContentLoaded", async () => {
         const filePath = `uploads/${Date.now()}-${file.name}`;
 
 
-        const { data: uploadData, error: uploadError } = await supabaseClient.storage
-            .from('chat_files')
-            .upload(filePath, file);
+        const { data: uploadData, error: uploadError } = await apiUploadFile(filePath, file);
 
         if (uploadError) {
             console.error("Upload Error:", uploadError.message);
             return;
         }
 
-        const { data, error: insertError } = await supabaseClient
-            .from('messages')
-            .insert([
-                {
-                    sender_id: state.currentUuid,
-                    receiver_id: state.currentChatUuid,
-                    conversation_id: state.currentConversationUuid,
-                    type: customType,
-                    file_name: fileName,
-                    storage_path: uploadData.path
-                },
-            ])
-            .select()
+        const { data, error: insertError } = await apiSendFileMessage(state.currentUuid, state.currentChatUuid, state.currentConversationUuid, customType, fileName, uploadData.path);
 
         if (insertError) {
             console.error("Upload Error:", insertError.message);
