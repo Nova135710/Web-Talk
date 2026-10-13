@@ -1,5 +1,4 @@
 import { supabaseClient } from "./config/supabaseClient.js";
-import { fetchUsers } from "./fetchData/fetchUsers.js";
 import {
     displaySearchResults,
     displayFriendRequests,
@@ -7,8 +6,38 @@ import {
     displayChatFriends
 } from "./fetchData/friendLists.js";
 import imageCompression from "browser-image-compression";
-
-const LOGIN_PAGE_URL = "/index.html";
+import {
+    getCurrentSession,
+    getCurrentUser,
+    getProfile,
+    createProfileIfMissing,
+    listActiveProfiles,
+    isUserActive as checkUserActive
+} from "./api/profiles.js";
+import {
+    getFriendRequestsWithProfiles,
+    findExistingRelationship,
+    createFriendRequest,
+    listRelationshipBetweenUsers,
+    cancelFriendRequest,
+    acceptFriendRequest,
+    declineFriendRequest,
+    removeFriend,
+    listRelationshipsForUser
+} from "./api/friends.js";
+import {
+    conversationIdForUsers,
+    listMessages,
+    createTextMessage,
+    createFileMessage,
+    getMessageForDeletion,
+    deleteMessage,
+    createSignedUrls,
+    uploadChatFile,
+    deleteChatFile
+} from "./api/messages.js";
+import { LOGIN_PAGE_URL, PRESENCE_CHANNEL_NAME, MOBILE_BREAKPOINT } from "./core/constants.js";
+import { resetChatState, resetSessionState } from "./state/appState.js";
 
 let currentUuid = null;                 // Your own logged-in user ID
 let currentChatUuid = null;             // The user ID of the person you are chatting with
@@ -18,41 +47,32 @@ let allChatFriends = [];                // List of all your confirmed friends
 let isRefreshingUsernameViews = false;  // True if the UI is currently updating usernames
 let navigationVersion = 0; // fast navigation protection for fast back and forward
 
-const mediaQuery = window.matchMedia("(max-width: 768px)");
+const mediaQuery = window.matchMedia(MOBILE_BREAKPOINT);
 let isMobile = false;
 
-function getUsernameFromEmail(email) {
-    if (!email) return "new_user";
-    return email.split("@")[0];
-}
-
 async function checkUserSession() {
-    const { data: sessionData, error: sessionError } = await supabaseClient.auth.getSession();
-    if (sessionError || !sessionData?.session) {
+    const { session, error: sessionError } = await getCurrentSession();
+    if (sessionError || !session) {
         window.location.replace(LOGIN_PAGE_URL);
         return null;
     }
 
-    const userUUID = sessionData.session.user.id;
+    const userUUID = session.user.id;
     currentUuid = userUUID;
 
-    const { data: profile, error: profileError } = await supabaseClient
-        .from('profiles')
-        .select('status')
-        .eq('id', userUUID)
-        .maybeSingle();
+    const { data: profile, error: profileError } = await getProfile(userUUID, "status");
 
     if (profileError) {
         console.error('Failed to load profile:', profileError?.message);
 
         // keep the local session when profile request fail
         // a temporary network or supabase error should not sign out the user
-        return sessionData.session
+        return session;
     }
 
 
     if (!profile) {
-        return sessionData.session;
+        return session;
     }
 
     if (profile?.status === false) {
@@ -63,33 +83,11 @@ async function checkUserSession() {
     }
 
 
-    return sessionData.session;
+    return session;
 }
 
 async function createProfileRow(session) {
-    const user = session.user;
-    const username = getUsernameFromEmail(user.email);
-
-    const { data: existingProfile, error: checkError } = await supabaseClient
-        .from("profiles")
-        .select("id, username")
-        .eq("id", user.id)
-        .maybeSingle();
-
-    if (existingProfile) {
-        return;
-    }
-
-    const { error } = await supabaseClient
-        .from("profiles")
-        .insert(
-            {
-                id: user.id,
-                email: user.email ?? null,
-                username: username,
-                status: true,
-            }
-        );
+    const { error } = await createProfileIfMissing(session);
 
     if (error) {
         console.error("Profile creation failed", error.message);
@@ -106,6 +104,7 @@ export async function logOut() {
         return;
     }
 
+    resetSessionState();
     currentUuid = null;
     currentChatUuid = null;
     currentChatUsername = "";
@@ -118,18 +117,15 @@ export async function logOut() {
 }
 
 export async function loadCurrentUserProfile() {
-    const { data: userData, error: userError } = await supabaseClient.auth.getUser();
+    const { user, error: userError } = await getCurrentUser();
 
-    if (userError || !userData.user) {
+    if (userError || !user) {
         window.location.replace(LOGIN_PAGE_URL);
         return;
     }
 
-    const { data: profile, error: profileError } = await supabaseClient
-        .from("profiles")
-        .select("email, username, id")
-        .eq("id", userData.user.id)
-        .maybeSingle();
+    const { data: profile, error: profileError } =
+        await getProfile(user.id, "email, username, id");
 
     if (profileError) {
         console.error("Failed to load profile:", profileError.message);
@@ -160,10 +156,7 @@ async function getConnectedUserIds() {
         return new Set();
     }
 
-    const { data, error } = await supabaseClient
-        .from("friends")
-        .select("user_id, friend_id")
-        .or(`user_id.eq.${currentUuid},friend_id.eq.${currentUuid}`);
+    const { data, error } = await listRelationshipsForUser(currentUuid);
 
     if (error) {
         console.error("Failed to load existing friend relationships:", error.message);
@@ -184,21 +177,14 @@ async function getConnectedUserIds() {
 }
 
 async function isUserActive(userId) {
-    const { data: profile, error } = await supabaseClient
-        .from("profiles")
-        .select("status")
-        .eq("id", userId)
-        .maybeSingle();
-
-    if (error || !profile) {
-        return false;
-    }
-
-    return profile.status === true;
+    return checkUserActive(userId);
 }
 
 async function loadUsers() {
-    const users = await fetchUsers();
+    const { data: users, error } = await listActiveProfiles(currentUuid);
+    if (error) {
+        console.error("Error fetching users:", error.message);
+    }
     const connectedIds = await getConnectedUserIds();
 
     allUsers = (users || []).filter((user) => !connectedIds.has(user.id));
@@ -242,11 +228,8 @@ async function sendFriendRequest(targetUserUuid) {
         return;
     }
 
-    const { data: existingRows, error: existingError } = await supabaseClient
-        .from("friends")
-        .select("id")
-        .or(`and(user_id.eq.${currentUuid},friend_id.eq.${targetUserUuid}),and(user_id.eq.${targetUserUuid},friend_id.eq.${currentUuid})`)
-        .limit(1);
+    const { data: existingRows, error: existingError } =
+        await findExistingRelationship(currentUuid, targetUserUuid);
 
     if (existingError) {
         showPopUp(`Failed to validate existing request: ${existingError.message}`);
@@ -259,13 +242,7 @@ async function sendFriendRequest(targetUserUuid) {
         return;
     }
 
-    const { data, error } = await supabaseClient
-        .from("friends")
-        .insert([
-            { user_id: currentUuid, friend_id: targetUserUuid, status: "pending" },
-        ])
-        .select()
-        .single();
+    const { data, error } = await createFriendRequest(currentUuid, targetUserUuid);
 
     if (error) {
         if (error.code === "23505") {
@@ -314,13 +291,9 @@ async function fetchFriendRequests() {
     }
 
     // Get friend requests involving the current user.
-    const { data: requests, error: requestsError } = await supabaseClient
-        .from("friends")
-        .select("id, user_id, friend_id, status, created_at")
-        .or(`user_id.eq.${currentUuid},friend_id.eq.${currentUuid}`)
-        .order("created_at", { ascending: false });
+    const { data: requests, error: requestsError } =
+        await getFriendRequestsWithProfiles(currentUuid);
 
-    // Stop if the request failed.
     if (requestsError) {
         console.error("Failed to fetch friend requests:", requestsError.message);
         showPopUp(`Failed to load friend requests: ${requestsError.message}`);
@@ -332,44 +305,7 @@ async function fetchFriendRequests() {
         return [];
     }
 
-    // Collect the IDs of everyone in the friend relationships.
-    const uniqueUserIds = [...new Set(
-        requests.flatMap((requestRow) => [
-            requestRow.user_id,
-            requestRow.friend_id
-        ])
-    )];
-
-    // Get usernames for those users.
-    const { data: profileRows, error: profilesError } = await supabaseClient
-        .from("profiles")
-        .select("id, username")
-        .in("id", uniqueUserIds);
-
-    // Stop if the profile lookup failed.
-    if (profilesError) {
-        console.error("Failed to fetch usernames:", profilesError.message);
-        showPopUp(`Failed to load usernames: ${profilesError.message}`);
-        return [];
-    }
-
-    // Make a lookup table so we can find a username using a user ID.
-    const usernameById = new Map(
-        (profileRows || []).map((profile) => [
-            profile.id,
-            profile.username
-        ])
-    );
-
-    // Add the sender and receiver usernames to each request.
-    // Deactivated users are intentionally kept here so old chats remain visible.
-    return requests.map((requestRow) => ({
-        ...requestRow,
-        sender_username:
-            usernameById.get(requestRow.user_id) || "Unknown user",
-        receiver_username:
-            usernameById.get(requestRow.friend_id) || "Unknown user",
-    }));
+    return requests;
 }
 
 function searchChatFriends(searchTerm) {
@@ -515,6 +451,7 @@ function showEmptyChatPanel() {
         friendName.textContent = "Friend Name";
     }
 
+    resetChatState();
     currentChatUuid = null;
     currentChatUsername = "";
     currentConversationUuid = null;
@@ -527,13 +464,7 @@ async function handleFriendRequestAction(action, requestId, targetUserId = null,
     }
 
     if (action === "cancel") {
-        const { data, error } = await supabaseClient
-            .from("friends")
-            .delete()
-            .eq("id", requestId)
-            .eq("user_id", currentUuid)
-            .eq("status", "pending")
-            .select("id");
+        const { data, error } = await cancelFriendRequest(requestId, currentUuid);
 
         if (error) {
             showPopUp(`Cancel failed: ${error.message}`);
@@ -552,13 +483,7 @@ async function handleFriendRequestAction(action, requestId, targetUserId = null,
     }
 
     if (action === "accept") {
-        const { data, error } = await supabaseClient
-            .from("friends")
-            .update({ status: "accepted" })
-            .eq("id", requestId)
-            .eq("friend_id", currentUuid)
-            .eq("status", "pending")
-            .select("id");
+        const { data, error } = await acceptFriendRequest(requestId, currentUuid);
 
         if (error) {
             showPopUp(`Accept failed: ${error.message}`);
@@ -577,13 +502,7 @@ async function handleFriendRequestAction(action, requestId, targetUserId = null,
     }
 
     if (action === "decline") {
-        const { data, error } = await supabaseClient
-            .from("friends")
-            .delete()
-            .eq("id", requestId)
-            .eq("friend_id", currentUuid)
-            .eq("status", "pending")
-            .select("id");
+        const { data, error } = await declineFriendRequest(requestId, currentUuid);
 
         if (error) {
             showPopUp(`Decline failed: ${error.message}`);
@@ -606,13 +525,7 @@ async function handleFriendRequestAction(action, requestId, targetUserId = null,
             return;
         }
 
-        const { data, error } = await supabaseClient
-            .from("friends")
-            .delete()
-            .eq("id", requestId)
-            .eq("status", "accepted")
-            .or(`user_id.eq.${currentUuid},friend_id.eq.${currentUuid}`)
-            .select("id");
+        const { data, error } = await removeFriend(requestId, currentUuid);
 
         if (error) {
             showPopUp(`Unfriend failed: ${error.message}`);
@@ -640,12 +553,8 @@ async function checkFriendStatus() {
 
     if(!currentUuid || !currentChatUuid) return;
 
-    let { data: friends, error } = await supabaseClient
-    .from('friends')
-    .select('id, status')
-    
-    .or(`and(user_id.eq.${currentUuid},friend_id.eq.${currentChatUuid}),and(user_id.eq.${currentChatUuid},friend_id.eq.${currentUuid})`)
-    .maybeSingle();
+    const { data: friends, error } =
+        await listRelationshipBetweenUsers(currentUuid, currentChatUuid);
 
     if(error) {
         console.error("Error checking friendship status:", error.message);
@@ -664,7 +573,7 @@ async function message(targetUserId, targetUsername, updateHistory = true) {
     currentChatUuid = targetUserId;
     currentChatUsername = targetUsername;
 
-    let messageId = [currentUuid, currentChatUuid].sort().join("_");
+    const messageId = conversationIdForUsers(currentUuid, currentChatUuid);
     currentConversationUuid = messageId;
 
     if (updateHistory) {
@@ -799,18 +708,13 @@ async function sendMessage() {
         userMessage.blur();
         userMessage.focus();
 
-        const { data, error } = await supabaseClient
-            .from('messages')
-            .insert([
-                {
-                    sender_id: currentUuid,
-                    receiver_id: currentChatUuid,
-                    message: actualMessage,
-                    conversation_id: currentConversationUuid,
-                    type: "text"
-                },
-            ])
-            .select()
+        const { error } = await createTextMessage({
+            sender_id: currentUuid,
+            receiver_id: currentChatUuid,
+            message: actualMessage,
+            conversation_id: currentConversationUuid,
+            type: "text"
+        });
 
         if (error) {
             console.error("Failed to send message: ", error.message);
@@ -833,16 +737,11 @@ function addLongPressListener(element) {
             if (confirmDelete) {
 
 
-                let { data: messages, error } = await supabaseClient
-                    .from('messages')
-                    .select('type,file_name,storage_path')
-                    .eq('id', messageId)
-                    .single() 
-                    
-                showPopUp("Message Successfully deleted");
+                const { data: messages, error } = await getMessageForDeletion(messageId);
 
                 if (error || !messages) {
                     console.error("Error loading message:", error?.message || "Message not found");
+                    showPopUp("Message could not be deleted.");
                     return;
                 }
 
@@ -850,16 +749,14 @@ function addLongPressListener(element) {
                     await DeleteFileFromBucket(messages.storage_path, messages.file_name);
                 }
 
-                const { error: deleteError } = await supabaseClient
-                    .from('messages')
-                    .delete()
-                    .eq('id', messageId)
-                    .eq("sender_id", currentUuid);
+                const { error: deleteError } = await deleteMessage(messageId, currentUuid);
 
                 if (deleteError) {
                     console.error("Error deleting message row:", deleteError.message);
+                    showPopUp("Message could not be deleted.");
                 } else {
                     element.remove();
+                    showPopUp("Message successfully deleted.");
                 }
             }
         }, 1500);
@@ -884,10 +781,7 @@ async function DeleteFileFromBucket(storagePath, fallbackFileName) {
         return;
     }
 
-    const { error } = await supabaseClient
-        .storage
-        .from('chat_files')
-        .remove([pathToDelete]);
+    const { error } = await deleteChatFile(pathToDelete);
 
     if (error) {
         console.error("Error Deleting From Bucket:", error.message);
@@ -914,11 +808,7 @@ async function loadMessage(expectedConversationUuid = currentConversationUuid, e
         return;
     }
 
-    let { data: messages, error } = await supabaseClient
-        .from('messages')
-        .select('id, created_at, sender_id, message, type, file_path, file_name, storage_path')
-        .eq('conversation_id', expectedConversationUuid)
-        .order('created_at', { ascending: true })
+    const { data: messages, error } = await listMessages(expectedConversationUuid);
 
     if (error) {
         console.error("failed to load messages");
@@ -938,10 +828,7 @@ async function loadMessage(expectedConversationUuid = currentConversationUuid, e
         let signedUrlMap = {};
 
         if (filePaths.length > 0) {
-            const { data: signedUrls, error: signedError } = await supabaseClient
-                .storage
-                .from('chat_files')
-                .createSignedUrls(filePaths, 3600); // 1 hour expiration of temporary url of files
+            const { data: signedUrls, error: signedError } = await createSignedUrls(filePaths);
 
             if (signedError) {
                 console.error("Failed to create signed URLs:", signedError.message);
@@ -1055,8 +942,7 @@ async function loadMessage(expectedConversationUuid = currentConversationUuid, e
                     const source = document.createElement("source");
                     source.src = signedUrlMap[msg.storage_path] || "";
 
-                    // allows any videos to fetch such as .webm video  
-                    source.type = msg.mime_type || "video/mp4";
+                    source.type = "video/mp4";
 
                     video.append(source);
                     div.append(timeMessage, video);
@@ -1074,8 +960,7 @@ async function loadMessage(expectedConversationUuid = currentConversationUuid, e
                     const source = document.createElement("source");
                     source.src = signedUrlMap[msg.storage_path] || "";
 
-                    // allows any videos to fetch such as .ogg/.wav for audio
-                    source.type = msg.mime_type || "audio/mpeg";
+                    source.type = "audio/mpeg";
 
                     audio.append(source);
                     div.append(timeMessage, audio);
@@ -1309,7 +1194,7 @@ async function subscribeToPresence() {
     }
 
     const newChannel = supabaseClient
-        .channel("presence-lobby")
+        .channel(PRESENCE_CHANNEL_NAME)
         .on("presence", { event: "sync" }, () => {
             refreshFriendPresence();
         })
@@ -1491,28 +1376,21 @@ document.addEventListener("DOMContentLoaded", async () => {
         const filePath = `uploads/${Date.now()}-${file.name}`;
 
 
-        const { data: uploadData, error: uploadError } = await supabaseClient.storage
-            .from('chat_files')
-            .upload(filePath, file);
+        const { data: uploadData, error: uploadError } = await uploadChatFile(filePath, file);
 
         if (uploadError) {
             console.error("Upload Error:", uploadError.message);
             return;
         }
 
-        const { data, error: insertError } = await supabaseClient
-            .from('messages')
-            .insert([
-                {
-                    sender_id: currentUuid,
-                    receiver_id: currentChatUuid,
-                    conversation_id: currentConversationUuid,
-                    type: customType,
-                    file_name: fileName,
-                    storage_path: uploadData.path
-                },
-            ])
-            .select()
+        const { error: insertError } = await createFileMessage({
+            sender_id: currentUuid,
+            receiver_id: currentChatUuid,
+            conversation_id: currentConversationUuid,
+            type: customType,
+            file_name: fileName,
+            storage_path: uploadData.path
+        });
 
         if (insertError) {
             console.error("Upload Error:", insertError.message);
