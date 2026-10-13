@@ -1,7 +1,6 @@
 import { supabaseClient } from "./core/supabaseClient.js";
 import { registerSW } from "./core/registerServiceWorker.js";
 registerSW();
-
 import { state } from './state/appState.js';
 import { showPopUp } from './ui/popup.js';
 import { showChatsMobile, backButtonMobile, handleDeviceChange } from './ui/responsive.js';
@@ -12,6 +11,17 @@ import {
     apiCreateProfile, 
     apiGetProfilesByIds 
 } from './api/profiles.js';
+import {
+    apiGetConnectedUserIds,
+    apiCheckExistingFriendRequest,
+    apiCreateFriendRequest,
+    apiGetFriendRequests,
+    apiCancelFriendRequest,
+    apiAcceptFriendRequest,
+    apiDeclineFriendRequest,
+    apiUnfriend,
+    apiCheckFriendStatus
+} from './api/friends.js';
 
 
 
@@ -147,10 +157,7 @@ async function getConnectedUserIds() {
         return new Set();
     }
 
-    const { data, error } = await supabaseClient
-        .from("friends")
-        .select("user_id, friend_id")
-        .or(`user_id.eq.${state.currentUuid},friend_id.eq.${state.currentUuid}`);
+    const { data, error } = await apiGetConnectedUserIds(state.currentUuid);
 
     if (error) {
         console.error("Failed to load existing friend relationships:", error.message);
@@ -225,11 +232,7 @@ async function sendFriendRequest(targetUserUuid) {
         return;
     }
 
-    const { data: existingRows, error: existingError } = await supabaseClient
-        .from("friends")
-        .select("id")
-        .or(`and(user_id.eq.${state.currentUuid},friend_id.eq.${targetUserUuid}),and(user_id.eq.${targetUserUuid},friend_id.eq.${state.currentUuid})`)
-        .limit(1);
+    const { data: existingRows, error: existingError } = await apiCheckExistingFriendRequest(state.currentUuid, targetUserUuid);
 
     if (existingError) {
         showPopUp(`Failed to validate existing request: ${existingError.message}`);
@@ -242,13 +245,7 @@ async function sendFriendRequest(targetUserUuid) {
         return;
     }
 
-    const { data, error } = await supabaseClient
-        .from("friends")
-        .insert([
-            { user_id: state.currentUuid, friend_id: targetUserUuid, status: "pending" },
-        ])
-        .select()
-        .single();
+    const { data, error } = await apiCreateFriendRequest(state.currentUuid, targetUserUuid);
 
     if (error) {
         if (error.code === "23505") {
@@ -273,11 +270,7 @@ async function fetchFriendRequests() {
     }
 
     // Get friend requests involving the current user.
-    const { data: requests, error: requestsError } = await supabaseClient
-        .from("friends")
-        .select("id, user_id, friend_id, status, created_at")
-        .or(`user_id.eq.${state.currentUuid},friend_id.eq.${state.currentUuid}`)
-        .order("created_at", { ascending: false });
+    const { data: requests, error: requestsError } = await apiGetFriendRequests(state.currentUuid);
 
     // Stop if the request failed.
     if (requestsError) {
@@ -483,13 +476,7 @@ async function handleFriendRequestAction(action, requestId, targetUserId = null,
     }
 
     if (action === "cancel") {
-        const { data, error } = await supabaseClient
-            .from("friends")
-            .delete()
-            .eq("id", requestId)
-            .eq("user_id", state.currentUuid)
-            .eq("status", "pending")
-            .select("id");
+        const { data, error } = await apiCancelFriendRequest(requestId, state.currentUuid);
 
         if (error) {
             showPopUp(`Cancel failed: ${error.message}`);
@@ -508,13 +495,7 @@ async function handleFriendRequestAction(action, requestId, targetUserId = null,
     }
 
     if (action === "accept") {
-        const { data, error } = await supabaseClient
-            .from("friends")
-            .update({ status: "accepted" })
-            .eq("id", requestId)
-            .eq("friend_id", state.currentUuid)
-            .eq("status", "pending")
-            .select("id");
+        const { data, error } = await apiAcceptFriendRequest(requestId, state.currentUuid);
 
         if (error) {
             showPopUp(`Accept failed: ${error.message}`);
@@ -533,13 +514,7 @@ async function handleFriendRequestAction(action, requestId, targetUserId = null,
     }
 
     if (action === "decline") {
-        const { data, error } = await supabaseClient
-            .from("friends")
-            .delete()
-            .eq("id", requestId)
-            .eq("friend_id", state.currentUuid)
-            .eq("status", "pending")
-            .select("id");
+        const { data, error } = await apiDeclineFriendRequest(requestId, state.currentUuid);
 
         if (error) {
             showPopUp(`Decline failed: ${error.message}`);
@@ -562,13 +537,7 @@ async function handleFriendRequestAction(action, requestId, targetUserId = null,
             return;
         }
 
-        const { data, error } = await supabaseClient
-            .from("friends")
-            .delete()
-            .eq("id", requestId)
-            .eq("status", "accepted")
-            .or(`user_id.eq.${state.currentUuid},friend_id.eq.${state.currentUuid}`)
-            .select("id");
+        const { data, error } = await apiUnfriend(requestId, state.currentUuid);
 
         if (error) {
             showPopUp(`Unfriend failed: ${error.message}`);
@@ -596,12 +565,7 @@ async function checkFriendStatus() {
 
     if(!state.currentUuid || !state.currentChatUuid) return;
 
-    let { data: friends, error } = await supabaseClient
-    .from('friends')
-    .select('id, status')
-    
-    .or(`and(user_id.eq.${state.currentUuid},friend_id.eq.${state.currentChatUuid}),and(user_id.eq.${state.currentChatUuid},friend_id.eq.${state.currentUuid})`)
-    .maybeSingle();
+    let { data: friends, error } = await apiCheckFriendStatus(state.currentUuid, state.currentChatUuid);
 
     if(error) {
         console.error("Error checking friendship status:", error.message);
