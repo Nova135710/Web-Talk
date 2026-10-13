@@ -1,5 +1,6 @@
 import { supabaseClient } from "../core/supabaseClient.js"
-import { loadCurrentUserProfile, logOut,showPopUp } from "../homePage.js";
+import { loadCurrentUserProfile, logOut } from "../homePage.js";
+import { showPopUp } from "../ui/popup.js";
 
 
 let isUpdatingUsername = false;

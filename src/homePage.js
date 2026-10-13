@@ -3,6 +3,8 @@ import { registerSW } from "./core/registerServiceWorker.js";
 registerSW();
 
 import { state } from './state/appState.js';
+import { showPopUp } from './ui/popup.js';
+import { showChatsMobile, backButtonMobile, handleDeviceChange } from './ui/responsive.js';
 
 
 
@@ -281,30 +283,6 @@ async function sendFriendRequest(targetUserUuid) {
     await loadUsers();
 }
 
-export function showPopUp(text) {
-    const popupContainer = document.getElementById("container-top");
-
-    if(!popupContainer) {
-        return;
-    }
-
-    popupContainer.textContent = "";
-
-    const alertDiv = document.createElement("div");
-    alertDiv.className = "alert alert-primary";
-    alertDiv.setAttribute("role", "alert");
-    alertDiv.textContent = text;
-
-    popupContainer.appendChild(alertDiv);
-
-    // cancel the old timer so it cannot remove this new popup early.
-    clearTimeout(window.webTalkPopupTimeout);
-
-    // start a fresh five second timer for the newest popup.
-    window.webTalkPopupTimeout = setTimeout(() => {
-        popupContainer.textContent = "";
-    }, 5000);
-}
 
 async function fetchFriendRequests() {
     // No logged-in user means there is nothing to load.
@@ -1106,46 +1084,6 @@ async function loadMessage(expectedConversationUuid = state.currentConversationU
 
 }
 
-function showChatsMobile() {
-    const middleContent = document.querySelector(".middle");
-    const sidebarLeft = document.querySelector(".sidebar-left");
-    const sidebarRight = document.querySelector(".sidebar-right");
-
-    if (middleContent) middleContent.style.display = "none";
-    if (sidebarLeft) sidebarLeft.style.display = "none";
-    if (sidebarRight) sidebarRight.style.display = "flex";
-}
-
-function backButtonMobile() {
-    const middleContent = document.querySelector(".middle");
-    const sidebarLeft = document.querySelector(".sidebar-left");
-    const sidebarRight = document.querySelector(".sidebar-right");
-
-    if (middleContent) middleContent.style.display = "";
-    if (sidebarLeft) sidebarLeft.style.display = "";
-    if (sidebarRight) sidebarRight.style.display = "";
-
-    const content2 = document.querySelector(".sidebar-right .content-2");
-    if (content2) content2.classList.remove("is-visible");
-}
-
-function handleDeviceChange(event) {
-    if (event.matches) {
-        state.isMobile = true;
-    } else {
-        state.isMobile = false;
-
-        const els = document.querySelectorAll(".middle, .sidebar-left, .sidebar-right");
-        els.forEach(el => {
-            el.style.display = "";
-        });
-
-        const content2 = document.querySelector(".sidebar-right .content-2");
-        const content1 = document.querySelector(".sidebar-right .content-1");
-        if (content2) content2.classList.remove("is-visible");
-        if (content1) content1.style.display = "";
-    }
-}
 
 window.addEventListener("popstate", async () => {
     const url = new URL(window.location.href);
