@@ -5,6 +5,13 @@ registerSW();
 import { state } from './state/appState.js';
 import { showPopUp } from './ui/popup.js';
 import { showChatsMobile, backButtonMobile, handleDeviceChange } from './ui/responsive.js';
+import { 
+    apiGetProfileStatus, 
+    apiGetProfileDetails, 
+    apiCheckProfileExists, 
+    apiCreateProfile, 
+    apiGetProfilesByIds 
+} from './api/profiles.js';
 
 
 
@@ -38,11 +45,7 @@ async function checkUserSession() {
     const userUUID = sessionData.session.user.id;
     state.currentUuid = userUUID;
 
-    const { data: profile, error: profileError } = await supabaseClient
-        .from('profiles')
-        .select('status')
-        .eq('id', userUUID)
-        .maybeSingle();
+    const { data: profile, error: profileError } = await apiGetProfileStatus(userUUID);
 
     if (profileError) {
         console.error('Failed to load profile:', profileError?.message);
@@ -72,26 +75,13 @@ async function createProfileRow(session) {
     const user = session.user;
     const username = getUsernameFromEmail(user.email);
 
-    const { data: existingProfile, error: checkError } = await supabaseClient
-        .from("profiles")
-        .select("id, username")
-        .eq("id", user.id)
-        .maybeSingle();
+    const { data: existingProfile, error: checkError } = await apiCheckProfileExists(user.id);
 
     if (existingProfile) {
         return;
     }
 
-    const { error } = await supabaseClient
-        .from("profiles")
-        .insert(
-            {
-                id: user.id,
-                email: user.email ?? null,
-                username: username,
-                status: true,
-            }
-        );
+    const { error } = await apiCreateProfile(user.id, user.email, username);
 
     if (error) {
         console.error("Profile creation failed", error.message);
@@ -127,11 +117,7 @@ export async function loadCurrentUserProfile() {
         return;
     }
 
-    const { data: profile, error: profileError } = await supabaseClient
-        .from("profiles")
-        .select("email, username, id")
-        .eq("id", userData.user.id)
-        .maybeSingle();
+   const { data: profile, error: profileError } = await apiGetProfileDetails(userData.user.id);
 
     if (profileError) {
         console.error("Failed to load profile:", profileError.message);
@@ -185,11 +171,7 @@ async function getConnectedUserIds() {
 }
 
 async function isUserActive(userId) {
-    const { data: profile, error } = await supabaseClient
-        .from("profiles")
-        .select("status")
-        .eq("id", userId)
-        .maybeSingle();
+    const { data: profile, error } = await apiGetProfileStatus(userId);
 
     if (error || !profile) {
         return false;
@@ -318,10 +300,7 @@ async function fetchFriendRequests() {
     )];
 
     // Get usernames for those users.
-    const { data: profileRows, error: profilesError } = await supabaseClient
-        .from("profiles")
-        .select("id, username")
-        .in("id", uniqueUserIds);
+    const { data: profileRows, error: profilesError } = await apiGetProfilesByIds(uniqueUserIds);
 
     // Stop if the profile lookup failed.
     if (profilesError) {
