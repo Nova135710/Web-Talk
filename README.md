@@ -58,17 +58,23 @@ Authentication controls access to user data, and Row Level Security policies on 
 ├── create.html               # Registration page
 ├── homePage.html            # Main app: chats / friends / settings tabs
 ├── src/
-│   ├── homePage.js          # Messaging, friends, presence, uploads
-│   ├── account/
-│   │   ├── account.js       # Username changes, support, account deletion
-│   │   ├── loginEmail.js
-│   │   ├── loginGoogle.js
-│   │   └── registerEmail.js
+│   ├── pages/               # HTML entry-point modules
+│   │   ├── home.js
+│   │   ├── login.js
+│   │   └── register.js
+│   ├── homePage.js          # Main app orchestration and compatibility exports
+│   ├── api/                 # Supabase data access
+│   │   ├── profiles.js
+│   │   ├── friends.js
+│   │   ├── messages.js
+│   │   └── support.js
+│   ├── account/             # Settings actions and compatibility modules
+│   ├── core/                # Constants and service-worker registration
+│   ├── state/               # Shared app/session state helpers
+│   ├── ui/                  # Tabs and responsive layout helpers
 │   ├── config/
 │   │   └── supabaseClient.js
-│   └── fetchData/
-│       ├── fetchUsers.js
-│       └── friendLists.js
+│   └── fetchData/           # DOM list rendering helpers
 ├── css/
 ├── public/
 │   ├── images/favicon_io/

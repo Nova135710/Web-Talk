@@ -4,11 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Create Account Page</title>
+
     <link rel="manifest" href="/site.webmanifest">
     <link rel="icon" type="image/x-icon" href="./images/favicon_io/favicon.ico">
     <link rel="stylesheet" href="./node_modules/bootstrap/dist/css/bootstrap.css">
     <link rel="stylesheet" href="./css/LoginCreate.css">
-    <script type="module" src="./src/account/registerEmail.js"></script>
+    <script type="module" src="./src/pages/register.js"></script>
     <link rel="stylesheet" href="./node_modules/bootstrap-icons/font/bootstrap-icons.css">
 </head>
 
@@ -39,9 +40,9 @@
                 <input type="password" class="form-control input-field" id="password" required name="password">
             </div>
             
-            <div id="toggle-password-signup">
-                <input type="checkbox" class="checkbox" id="showPassword" onclick="togglePass(this)">
-                <label for="showPassword">Show Password</label>
+            <div id="password-toggle-signup">
+                <input type="checkbox" class="checkbox" id="toggle-password-signup">
+                <label for="toggle-password-signup">Show Password</label>
             </div>
 
             <button class="btn btn-primary btn-submit" id="btn-register">Create account</button>
@@ -51,13 +52,6 @@
         </div>
     </div>
 
-    <script>
-        function togglePass(checkbox) {
-            let x = document.getElementById("password");
-            x.type = checkbox.checked ? "text" : "password";
-        }
-    </script>
-    <script src="./node_modules/bootstrap/dist/js/bootstrap.js"></script>
-    <script type="module" src="/src/core/analytics.js"></script>
+    <script type="module" src="./src/analytics.js"></script>
 </body>
 </html>
