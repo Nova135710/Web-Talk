@@ -11,6 +11,7 @@ import {
     apiCreateProfile, 
     apiGetProfilesByIds 
 } from './api/profiles.js';
+
 import {
     apiGetConnectedUserIds,
     apiCheckExistingFriendRequest,
@@ -22,6 +23,7 @@ import {
     apiUnfriend,
     apiCheckFriendStatus
 } from './api/friends.js';
+
 import {
     apiSendMessage,
     apiGetMessageForDeletion,
@@ -32,6 +34,14 @@ import {
     apiUploadFile,
     apiSendFileMessage
 } from './api/messages.js';
+
+import { 
+    LOGIN_PAGE_URL, 
+    checkUserSession, 
+    createProfileRow, 
+    loadCurrentUserProfile, 
+    isUserActive 
+} from './features/authProfile.js';
 
 
 
@@ -44,69 +54,8 @@ import {
 } from "./fetchData/friendLists.js";
 import imageCompression from "browser-image-compression";
 
-const LOGIN_PAGE_URL = "/index.html";
-
-
-
 const mediaQuery = window.matchMedia("(max-width: 768px)");
 
-function getUsernameFromEmail(email) {
-    if (!email) return "new_user";
-    return email.split("@")[0];
-}
-
-async function checkUserSession() {
-    const { data: sessionData, error: sessionError } = await supabaseClient.auth.getSession();
-    if (sessionError || !sessionData?.session) {
-        window.location.replace(LOGIN_PAGE_URL);
-        return null;
-    }
-
-    const userUUID = sessionData.session.user.id;
-    state.currentUuid = userUUID;
-
-    const { data: profile, error: profileError } = await apiGetProfileStatus(userUUID);
-
-    if (profileError) {
-        console.error('Failed to load profile:', profileError?.message);
-
-        // keep the local session when profile request fail
-        // a temporary network or supabase error should not sign out the user
-        return sessionData.session
-    }
-
-
-    if (!profile) {
-        return sessionData.session;
-    }
-
-    if (profile?.status === false) {
-        await supabaseClient.auth.signOut();
-        alert("Account is currently Deactivated\n\nEmail: jobparado06@gmail.com with the subject Account Reactivation Webtalk for account to be active again");
-        window.location.replace(LOGIN_PAGE_URL);
-        return null;
-    }
-
-
-    return sessionData.session;
-}
-
-async function createProfileRow(session) {
-    const user = session.user;
-    const username = getUsernameFromEmail(user.email);
-
-    const { data: existingProfile, error: checkError } = await apiCheckProfileExists(user.id);
-
-    if (existingProfile) {
-        return;
-    }
-
-    const { error } = await apiCreateProfile(user.id, user.email, username);
-
-    if (error) {
-        console.error("Profile creation failed", error.message);
-    }
-}
 
 export async function logOut() {
     await cleanupRealtimeChannels();
@@ -129,37 +78,7 @@ export async function logOut() {
     window.location.replace(LOGIN_PAGE_URL);
 }
 
-export async function loadCurrentUserProfile() {
-    const { data: userData, error: userError } = await supabaseClient.auth.getUser();
 
-    if (userError || !userData.user) {
-        window.location.replace(LOGIN_PAGE_URL);
-        return;
-    }
-
-   const { data: profile, error: profileError } = await apiGetProfileDetails(userData.user.id);
-
-    if (profileError) {
-        console.error("Failed to load profile:", profileError.message);
-        return;
-    }
-
-    if (!profile) {
-        return;
-    }
-
-    const usernameInput = document.getElementById("username");
-    const emailInput = document.getElementById("email");
-
-    if (usernameInput) {
-        usernameInput.value = profile?.username ?? "";
-    }
-
-    if (emailInput) {
-        emailInput.value = profile?.email ?? "";
-    }
-
-}
 
 
 async function getConnectedUserIds() {
@@ -185,16 +104,6 @@ async function getConnectedUserIds() {
     });
 
     return connectedIds;
-}
-
-async function isUserActive(userId) {
-    const { data: profile, error } = await apiGetProfileStatus(userId);
-
-    if (error || !profile) {
-        return false;
-    }
-
-    return profile.status === true;
 }
 
 async function loadUsers() {
@@ -1203,7 +1112,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     mediaQuery.addEventListener("change", handleDeviceChange);
 
     if (session && navigator.onLine) {
-        await createProfileRow(session);
         subscribeToPresence();
         await loadCurrentUserProfile();
         await loadUsers();

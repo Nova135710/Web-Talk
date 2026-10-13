@@ -1,5 +1,6 @@
 import { supabaseClient } from "../core/supabaseClient.js"
-import { loadCurrentUserProfile, logOut } from "../homePage.js";
+import { logOut } from "../homePage.js";
+import { loadCurrentUserProfile } from "../features/authProfile.js";
 import { showPopUp } from "../ui/popup.js";
 
 
