@@ -1,4 +1,4 @@
-import { supabaseClient } from "../config/supabaseClient.js";
+import { supabaseClient } from "../core/supabaseClient.js";
 
 export function createSupportRequest(user, message) {
     return supabaseClient.from("support").insert({

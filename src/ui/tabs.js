@@ -22,3 +22,8 @@ export function initTabs() {
         showTab(tabLinks[0].dataset.tab);
     }
 }
+
+export function getVisibleTabName() {
+    const visibleTab = document.querySelector(".tab-content.is-visible");
+    return visibleTab?.dataset.tabContent || "chats";
+}
