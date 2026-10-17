@@ -113,7 +113,7 @@ export function initSettings() {
             }
 
             await logOut();
-            alert("Submitted, Account is now Deactivated\n\nEmail: jobparado06@gmail.com with the subject Account Reactivation Webtalk for account to be active again");
+            alert("Submitted, Account is now Deactivated\n\nEmail: removed@gmail.com with the subject Account Reactivation Webtalk for account to be active again");
         });
     }
 
