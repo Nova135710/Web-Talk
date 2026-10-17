@@ -3,6 +3,7 @@ import { showChatsMobile, backButtonMobile } from "../../ui/responsive.js";
 import { subscribeToMessages } from "../../api/realtime.js";
 import { loadMessage } from "./messageList.js";
 import { conversationIdForUsers } from "../../api/messages.js";
+import { isUserOnline } from "../../api/presence.js";
 
 export function updateCurrentConversationHeader() {
     const friendName = document.getElementById("friend-name");
@@ -58,6 +59,7 @@ export async function openChat(targetUserId, targetUsername, updateHistory = tru
 
     showChatPanel();
     updateCurrentConversationHeader();
+    refreshFriendPresence();
 
     await subscribeToMessages(state.currentConversationUuid, async () => {
         await loadMessage(state.currentConversationUuid, state.navigationVersion);
@@ -84,7 +86,12 @@ export function updateFriendStatus(isOnline) {
     onlineIcon.style.marginRight = "3px";
     onlineIcon.style.marginTop = "5px";
 
-    if (isOnline) {
+    if (isOnline === null) {
+        // presence not known yet (still connecting) - don't claim online or offline
+        statusText.textContent = "Checking status...";
+        onlineIcon.style.background = "lightgray";
+        onlineIcon.style.border = "1px solid lightgray";
+    } else if (isOnline) {
         statusText.textContent = "Currently Online";
         onlineIcon.style.background = "green";
         onlineIcon.style.border = "1px solid green";
@@ -95,10 +102,11 @@ export function updateFriendStatus(isOnline) {
     }
 }
 
-export function refreshFriendPresence(activeUsers) {
+// Reads the latest presence snapshot, so it works both when a presence "sync"
+// fires and right when a chat is opened.
+export function refreshFriendPresence() {
     if (!state.currentChatUuid) return;
-    const friendIsOnline = (activeUsers || []).some((presence) => presence.user_id === state.currentChatUuid);
-    updateFriendStatus(friendIsOnline);
+    updateFriendStatus(isUserOnline(state.currentChatUuid));
 }
 
 export function initChat() {
