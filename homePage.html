@@ -7,11 +7,23 @@
     <title>Home Page</title>
 
     <link rel="manifest" href="/site.webmanifest">
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+
+            navigator.serviceWorker.register('/sw.js')
+                // .then(reg => console.log('PWA Active'))
+                .catch(err => console.log('PWA Error', err));
+            });
+        }
+    </script>
+
     <link rel="icon" type="image/x-icon" href="./images/favicon_io/favicon.ico">
     <link rel="stylesheet" href="./node_modules/bootstrap/dist/css/bootstrap.css">
     <link rel="stylesheet" href="./css/homepage.css">
     <link rel="stylesheet" href="./css/homepage2.css">
-    <script type="module" src="./src/pages/home.js"></script>
+    <script type="module" src="./src/homePage.js"></script>
+    <script type="module" src="./src/account/account.js"></script>
     <link rel="stylesheet" href="./node_modules/bootstrap-icons/font/bootstrap-icons.css">
     <link rel="stylesheet" href="./css/skeleton.css">
 </head>
@@ -265,5 +277,44 @@
         </div>
 
     </div>
+    
+    <script>
+        const tabLinks = document.querySelectorAll(".tab-link");
+        const tabContents = document.querySelectorAll(".tab-content");
+
+        function showTab(tabName) {
+
+            tabLinks.forEach((link) => {
+                const isCurrent = link.dataset.tab === tabName;
+                link.classList.toggle("is-active", isCurrent);
+            });
+
+
+            tabContents.forEach((contentBlock) => {
+                const shouldShow = contentBlock.dataset.tabContent === tabName;
+                contentBlock.classList.toggle("is-visible", shouldShow);
+            });
+        }
+
+
+        tabLinks.forEach((link) => {
+            link.addEventListener("click", (event) => {
+
+                event.preventDefault();
+
+
+                const tabName = link.dataset.tab;
+
+                showTab(tabName);
+            });
+        });
+
+
+        if (tabLinks.length > 0) {
+            showTab(tabLinks[0].dataset.tab);
+        }
+    </script>
+    <script src="./node_modules/bootstrap/dist/js/bootstrap.js"></script>
+    <script type="module" src="./src/analytics.js"></script>
 </body>
 </html>
