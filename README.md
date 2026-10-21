@@ -54,61 +54,30 @@ Authentication controls access to user data, and Row Level Security policies on 
 
 ```text
 .
-├── index.html                   # Login page (where users sign in)
-├── create.html                  # Sign-up page (create new account)
-├── homePage.html                # Main app screen (chats, friends, and settings tabs)
+├── index.html               # Login page
+├── create.html               # Registration page
+├── homePage.html            # Main app: chats / friends / settings tabs
 ├── src/
-│   ├── pages/                   # Main script for each HTML page
-│   │   ├── home.js              #   Starts up and controls homePage.html
-│   │   ├── login.js             #   Handles login buttons and events for index.html
-│   │   └── register.js          #   Handles sign-up form submit for create.html
-│   ├── core/                    # Shared app setup and tools
-│   │   ├── supabaseClient.js    #   Connects the app to your Supabase project
-│   │   ├── analytics.js         #   Tracks page views with Vercel Analytics
-│   │   ├── constants.js         #   App-wide settings (URLs, storage limits, etc.)
-│   │   └── registerServiceWorker.js # Enables offline mode and PWA features
-│   ├── state/
-│   │   └── appState.js          # Holds shared data in memory (current user, active chat)
-│   ├── api/                     # Only place allowed to talk to the database
-│   │   ├── profiles.js          #   Fetch and update user profiles
-│   │   ├── friends.js           #   Send, accept, decline, or remove friends
-│   │   ├── messages.js          #   Send, read, and delete chat messages
-│   │   ├── storage.js           #   Upload and manage files in Supabase storage
-│   │   ├── support.js           #   Send support feedback and deactivation requests
-│   │   ├── realtime.js          #   Listens for live message and profile updates
-│   │   └── presence.js          #   Tracks who is currently online or offline
-│   ├── ui/                      # Visual helpers (pure UI, no database code)
-│   │   ├── popup.js             #   Displays notification popup alerts on screen
-│   │   ├── tabs.js              #   Switches between Chats, Friends, and Settings tabs
-│   │   └── responsive.js        #   Adapts the layout for mobile and desktop screens
-│   └── features/                # Code organized by each screen/feature
-│       ├── auth/                #   Login and registration logic
-│       │   ├── session.js       #     Checks if user is logged in, handles log out
-│       │   ├── loginEmail.js    #     Sign in with email and password
-│       │   ├── loginGoogle.js   #     Sign in with Google OAuth
-│       │   ├── registerEmail.js #     Create a new account with email
-│       │   └── passwordToggle.js#     Show / hide password checkbox
-│       ├── chat/                #   Chat screen and messaging logic
-│       │   ├── chat.js          #     Opens conversations and manages chat header
-│       │   ├── chatList.view.js #     Displays the list of friend chats
-│       │   ├── messageList.js   #     Loads and scrolls through message history
-│       │   ├── messageRenderers.js #   Draws text, image, video, audio, and file bubbles
-│       │   ├── composer.js      #     Input box for typing and sending text messages
-│       │   └── uploads.js       #     Validates, compresses, and uploads file attachments
-│       ├── friends/             #   Friends tab logic
-│       │   ├── friends.js       #     Handles adding friends and managing requests
-│       │   └── friends.view.js  #     Draws current friends and search results lists
-│       └── settings/            #   Settings tab logic
-│           └── settings.js      #     Update username, contact support, deactivate account
-├── css/                         # App styles and layout sheets
-├── public/                      # Static assets served directly by Vite
-│   ├── images/favicon_io/       # App logos and favicons
-│   ├── site.webmanifest         # PWA configuration file
-│   └── sw.js                    # Service worker script for offline caching
-├── supabase/                    # Supabase backend files
-│   ├── config.toml              # Local Supabase configuration
-│   └── migrations/              # Database schema tables and rules
-└── vite.config.js               # Vite build tool configuration
+│   ├── homePage.js          # Messaging, friends, presence, uploads
+│   ├── account/
+│   │   ├── account.js       # Username changes, support, account deletion
+│   │   ├── loginEmail.js
+│   │   ├── loginGoogle.js
+│   │   └── registerEmail.js
+│   ├── config/
+│   │   └── supabaseClient.js
+│   └── fetchData/
+│       ├── fetchUsers.js
+│       └── friendLists.js
+├── css/
+├── public/
+│   ├── images/favicon_io/
+│   ├── site.webmanifest
+│   └── sw.js                # Service worker
+├── supabase/
+│   ├── config.toml
+│   └── migrations/          # Database schema
+└── vite.config.js
 ```
 
 ## Getting started
