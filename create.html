@@ -6,12 +6,14 @@
     <title>Create Account Page</title>
 
     <link rel="manifest" href="/site.webmanifest">
+
+    <!-- enables the progressive web app (PWA) -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
 
             navigator.serviceWorker.register('/sw.js')
-                // .then(reg => console.log('PWA Active'))
+                .then(reg => console.log('PWA Active'))
                 .catch(err => console.log('PWA Error', err));
             });
         }

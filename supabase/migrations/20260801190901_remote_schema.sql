@@ -2,6 +2,8 @@
 -- Transaction mode: transactional
 -- Boundary reason: default
 
+--  anon key are ok to exposed because rls policies will do it job if handled correctly
+
 SET check_function_bodies = false;
 
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT DELETE, INSERT, SELECT, UPDATE ON TABLES TO anon;

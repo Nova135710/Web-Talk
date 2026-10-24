@@ -1,20 +1,26 @@
+// imports your own client
 import { supabaseClient } from "../config/supabaseClient.js";
 
+// uses DOM and gets the creates a const variable of btn-register button
 const btnRegister = document.getElementById("btn-register");
 
+// an event listener if button is clicked with async function means the function can pause at await
 btnRegister.addEventListener("click", async function (event) {
 
+    // prevents site from refreshing
     event.preventDefault();
 
+    // once btn is click grabs the stored values 
     const email = document.getElementById("email").value.trim();
     const password = document.getElementById("password").value;
 
+    // validation
     if (!email || !password) {
         alert("Please enter email and password.");
         return;
     }
 
-
+    // creates the user in the supabase auth
     const { data, error } = await supabaseClient.auth.signUp({
         email,
         password,
@@ -24,19 +30,21 @@ btnRegister.addEventListener("click", async function (event) {
         }
     });
 
+    // brach for account created but no sessions or logins yet
     if (error) {
         alert(error.message);
         return;
     }
 
-
+    // throws user in the login page after sucess
     if (!data.session) {
         alert("Account created. Please check your email and confirm before logging in.");
         window.location.href = "/index.html";
         return;
     }
 
-
+    // ?? i feel like this is unecessary and will not be put in used since first time user havent confirmed their email?
+    // ?? for google login though its directly login and will detect fast if first time
     alert("Signup successful.");
     window.location.href = "/homePage.html";
 });
