@@ -6,23 +6,10 @@
     <title>Create Account Page</title>
 
     <link rel="manifest" href="/site.webmanifest">
-
-    <!-- enables the progressive web app (PWA) -->
-    <script>
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-
-            navigator.serviceWorker.register('/sw.js')
-                .then(reg => console.log('PWA Active'))
-                .catch(err => console.log('PWA Error', err));
-            });
-        }
-    </script>
-
     <link rel="icon" type="image/x-icon" href="./images/favicon_io/favicon.ico">
+
     <link rel="stylesheet" href="./node_modules/bootstrap/dist/css/bootstrap.css">
     <link rel="stylesheet" href="./css/LoginCreate.css">
-    <script type="module" src="./src/account/registerEmail.js"></script>
     <link rel="stylesheet" href="./node_modules/bootstrap-icons/font/bootstrap-icons.css">
 </head>
 
@@ -54,7 +41,7 @@
             </div>
             
             <div id="toggle-password-signup">
-                <input type="checkbox" class="checkbox" id="showPassword" onclick="togglePass(this)">
+                <input type="checkbox" class="checkbox" id="toggleCheckbox">
                 <label for="showPassword">Show Password</label>
             </div>
 
@@ -66,12 +53,12 @@
     </div>
 
     <script>
-        function togglePass(checkbox) {
-            let x = document.getElementById("password");
-            x.type = checkbox.checked ? "text" : "password";
-        }
+
     </script>
     <script src="./node_modules/bootstrap/dist/js/bootstrap.js"></script>
     <script type="module" src="./src/analytics.js"></script>
+    <script type="module" src="./src/account/registerEmail.js"></script>
+    <script type="module" src="./src/account/pwa.js"></script>
+    <script type="module" src="./src/account/checkBox.js"></script>
 </body>
 </html>
