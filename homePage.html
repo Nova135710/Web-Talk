@@ -2,28 +2,15 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <!-- safe protocol for pwa web app view inset bottom -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Home Page</title>
 
     <link rel="manifest" href="/site.webmanifest">
-    <script>
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-
-            navigator.serviceWorker.register('/sw.js')
-                .then(reg => console.log('PWA Active'))
-                .catch(err => console.log('PWA Error', err));
-            });
-        }
-    </script>
-
     <link rel="icon" type="image/x-icon" href="./images/favicon_io/favicon.ico">
+
     <link rel="stylesheet" href="./node_modules/bootstrap/dist/css/bootstrap.css">
     <link rel="stylesheet" href="./css/homepage.css">
     <link rel="stylesheet" href="./css/homepage2.css">
-    <script type="module" src="./src/homePage.js"></script>
-    <script type="module" src="./src/account/account.js"></script>
     <link rel="stylesheet" href="./node_modules/bootstrap-icons/font/bootstrap-icons.css">
     <link rel="stylesheet" href="./css/skeleton.css">
 </head>
@@ -316,5 +303,8 @@
     </script>
     <script src="./node_modules/bootstrap/dist/js/bootstrap.js"></script>
     <script type="module" src="./src/analytics.js"></script>
+    <script type="module" src="./src/account/pwa.js"></script>
+    <script type="module" src="./src/homePage.js"></script>
+    <script type="module" src="./src/account/account.js"></script>
 </body>
 </html>
