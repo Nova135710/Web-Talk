@@ -7,6 +7,7 @@ import {
     displayChatFriends
 } from "./fetchData/friendLists.js";
 import imageCompression from "browser-image-compression";
+import { showPopUp } from "./ui/popUp.js";
 
 const LOGIN_PAGE_URL = "/index.html";
 
@@ -282,30 +283,7 @@ async function sendFriendRequest(targetUserUuid) {
     await loadUsers();
 }
 
-export function showPopUp(text) {
-    const popupContainer = document.getElementById("container-top");
 
-    if(!popupContainer) {
-        return;
-    }
-
-    popupContainer.textContent = "";
-
-    const alertDiv = document.createElement("div");
-    alertDiv.className = "alert alert-primary";
-    alertDiv.setAttribute("role", "alert");
-    alertDiv.textContent = text;
-
-    popupContainer.appendChild(alertDiv);
-
-    // cancel the old timer so it cannot remove this new popup early.
-    clearTimeout(window.webTalkPopupTimeout);
-
-    // start a fresh five second timer for the newest popup.
-    window.webTalkPopupTimeout = setTimeout(() => {
-        popupContainer.textContent = "";
-    }, 5000);
-}
 
 async function fetchFriendRequests() {
     // No logged-in user means there is nothing to load.
