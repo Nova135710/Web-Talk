@@ -1,8 +1,8 @@
 import { supabaseClient } from "../config/supabaseClient.js";
-import { loadCurrentUserProfile, logOut } from "../homePage.js";
+import { loadCurrentUserProfile, logOut } from "../homepage/state.js";
 import { showPopUp } from "../ui/popUp.js";
 
-
+// a username variable holder to prent multiple username update
 let isUpdatingUsername = false;
 
 const contactBtn = document.getElementById("btn-contact-support");
@@ -115,7 +115,7 @@ if (deletetBtn) {
 
 
         logOut();
-        alert("Submitted, Account is now Deactivated\n\nEmail: jobparado06@gmail.com with the subject Account Reactivation Webtalk for account to be active again");
+        alert("Submitted, Account is now Deactivated\n\nEmail: jobparado13@gmail.com with the subject Account Reactivation Webtalk for account to be active again");
     });
 };
 

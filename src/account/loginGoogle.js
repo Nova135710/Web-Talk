@@ -8,6 +8,7 @@ if (btnLoginGoogle) {
 
     event.preventDefault();
     
+    // same declaration and uses provider google for login google
     const { error } = await supabaseClient.auth.signInWithOAuth({
       provider: "google",
       options: {
