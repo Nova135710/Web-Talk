@@ -1,6 +1,7 @@
 import { supabaseClient } from "../config/supabaseClient";
 
-export async function checkUserSession(appState, loginUrl) {
+// checks if user had session and directly redirects to homepage
+export async function checkUserSession(appState, LOGIN_PAGE_URL) {
     const { data: sessionData, error: sessionError } = await supabaseClient.auth.getSession();
     if (sessionError || !sessionData?.session) {
         window.location.replace(LOGIN_PAGE_URL);

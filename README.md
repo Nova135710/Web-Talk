@@ -35,7 +35,7 @@ WebTalk handles authentication, friend management, live presence, and rich media
 | UI | Bootstrap 5, Bootstrap Icons |
 | Utilities | browser-image-compression |
 
-## Project structure
+## Project structure (will change soon due to the src revamp and bug fixing and optmization)
 
 ```text
 .
@@ -109,4 +109,21 @@ npm run preview
 ## gemeni google ai studio setup
 ```
 npm install @google/genai
+```
+
+## commands to pull latest database scheme
+```
+npx supabase login                                    # one-time auth
+npx supabase init                                      # one-time, creates supabase/ folder
+npx supabase link --project-ref <your-project-ref>     # one-time, connects to your live project
+npx supabase db pull --schema public,storage           # run again anytime you change RLS/schema
+                                                        # via the dashboard and want it reflected git
+
+npx supabase db dump --linked --schema public -f schema.sql
+
+npx supabase db dump --linked --data-only --schema public -f data.sql
+
+npx supabase db dump --linked --role-only -f roles.sql
+
+
 ```
