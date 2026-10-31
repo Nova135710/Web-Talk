@@ -1,7 +1,8 @@
 import { supabaseClient } from "../config/supabaseClient.js";
-import { appState, loadCurrentUserProfile } from "./appState.js";
+import { appState } from "./appState.js";
 import { showPopUp } from "../ui/popUp.js";
-import { cleanupRealtimeChannels } from "../homepage/realTime.js"
+import { cleanupRealtimeChannels } from "../homepage/realTime.js";
+import { loadCurrentUserProfile } from "./profile/loadProfile.js";
 
 // a username variable holder to prent multiple username update
 let isUpdatingUsername = false;
@@ -12,7 +13,7 @@ let isUpdatingUsername = false;
 const contactBtn = document.getElementById("btn-contact-support");
 
 if (contactBtn) {
-    contactBtn.addEventListener("click", async (event) => {
+    contactBtn.addEventListener("click", async () => {
 
         const { data: userData, error: userError } = await supabaseClient.auth.getUser();
 
@@ -182,8 +183,8 @@ if (btnApplyChanges) {
             return;
         }
 
-        if (usernameInput.length > 16) {
-            showPopUp("Username must be 16 characters or less");
+        if (usernameInput.length > 30) {
+            showPopUp("Username must be 30 characters max or less");
             loadCurrentUserProfile();
             return
         }

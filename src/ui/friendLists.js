@@ -38,7 +38,9 @@ export function displayChatFriends(acceptedFriends, currentUuid) {
 
 		const friendIcon = document.createElement("div");
 		friendIcon.classList.add("friend-icon","no-type-cursor") ;
-		friendIcon.textContent = otherUsername[0].toUpperCase();
+
+		// safety check especially if user had a string name "" it would crash
+		friendIcon.textContent = (otherUsername && otherUsername.length > 0) ? otherUsername[0].toUpperCase() : "?";
 
 		const usernameText = document.createElement("span");
 		usernameText.className = "current-chat-friends";
@@ -126,7 +128,7 @@ export function displayCurrentFriends(acceptedFriends, currentUuid) {
 		messageButton.className = "btn btn-primary btn-sm message-btn";
 
 		const messsageIcon = document.createElement("li");
-		messsageIcon.classList = "bi bi-chat-dots";
+		messsageIcon.className = "bi bi-chat-dots";
 
 		messageButton.appendChild(messsageIcon);
 
@@ -143,7 +145,7 @@ export function displayCurrentFriends(acceptedFriends, currentUuid) {
 		unfriendButton.className = "btn btn-danger btn-sm unfriend-btn";
 
 		const unfriendIcon = document.createElement("li");
-		unfriendIcon.classList = "bi bi-person-dash";
+		unfriendIcon.className = "bi bi-person-dash";
 
 		unfriendButton.appendChild(unfriendIcon);
 
