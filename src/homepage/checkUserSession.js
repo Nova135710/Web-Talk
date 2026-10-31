@@ -2,7 +2,10 @@ import { supabaseClient } from "../config/supabaseClient";
 
 // checks if user had session and directly redirects to homepage
 export async function checkUserSession(appState, LOGIN_PAGE_URL) {
+
     const { data: sessionData, error: sessionError } = await supabaseClient.auth.getSession();
+
+    // error or no session back to homepage
     if (sessionError || !sessionData?.session) {
         window.location.replace(LOGIN_PAGE_URL);
         return null;
@@ -25,8 +28,8 @@ export async function checkUserSession(appState, LOGIN_PAGE_URL) {
         return sessionData.session
     }
 
-
     if (!profile) {
+        console.log("Auth session exists, but no matching database profile row found.");
         return sessionData.session;
     }
 
@@ -36,7 +39,6 @@ export async function checkUserSession(appState, LOGIN_PAGE_URL) {
         window.location.replace(LOGIN_PAGE_URL);
         return null;
     }
-
 
     return sessionData.session;
 }

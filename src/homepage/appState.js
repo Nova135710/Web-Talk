@@ -9,6 +9,7 @@ import {
 import imageCompression from "browser-image-compression";
 import { showPopUp } from "../ui/popUp.js";
 import { checkUserSession } from "./checkUserSession.js";
+import { cleanupRealtimeChannels } from "./realTime.js";
 
 // variable object
 export const appState = {
@@ -29,7 +30,9 @@ export const appState = {
     presenceChannel: null,
 
     realtimeCleanupStarted: false,
-    messageSubscriptionTask: Promise.resolve()
+    messageSubscriptionTask: Promise.resolve(),
+
+    allUsers: []
 }
 
 
@@ -111,7 +114,7 @@ export async function loadCurrentUserProfile() {
 
 }
 
-let allUsers = [];
+
 
 async function getConnectedUserIds() {
     if (!appState.currentUuid) {
@@ -159,19 +162,19 @@ async function loadUsers() {
     const users = await fetchUsers();
     const connectedIds = await getConnectedUserIds();
 
-    allUsers = (users || []).filter((user) => !connectedIds.has(user.id));
+    appState.allUsers = (users || []).filter((user) => !connectedIds.has(user.id));
 
-    displaySearchResults(allUsers, "No other users yet");
+    displaySearchResults(appState.allUsers, "No other users yet");
 }
 
 function searchUsers(searchTerm) {
     const normalized = searchTerm.trim().toLowerCase();
 
     if (!normalized) {
-        return allUsers;
+        return appState.allUsers;
     }
 
-    return allUsers.filter((user) => user.username?.toLowerCase().includes(normalized));
+    return appState.allUsers.filter((user) => user.username?.toLowerCase().includes(normalized));
 }
 
 
@@ -573,7 +576,7 @@ async function handleFriendRequestAction(action, requestId, targetUserId = null,
 
 async function checkFriendStatus() {
 
-    if(!appState.currentUuid || !appState.appState.currentChatUuid) return;
+    if(!appState.currentUuid || !appState.currentChatUuid) return;
 
     let { data: friends, error } = await supabaseClient
     .from('friends')
@@ -718,7 +721,6 @@ let btnSentMessage = document.getElementById("btn-send-message");
 
 
 btnSentMessage.addEventListener("click", (event) => {
-    event.preventDefault();
     sendMessage();
 });
 
@@ -774,7 +776,7 @@ function addLongPressListener(element) {
                     .eq('id', messageId)
                     .single() 
                     
-                showPopUp("Message Successfully deleted");
+
 
                 if (error || !messages) {
                     console.error("Error loading message:", error?.message || "Message not found");
@@ -794,6 +796,7 @@ function addLongPressListener(element) {
                 if (deleteError) {
                     console.error("Error deleting message row:", deleteError.message);
                 } else {
+                    showPopUp("Message Successfully deleted");
                     element.remove();
                 }
             }
@@ -1159,31 +1162,6 @@ async function subscribeToMessages(conversationUuid) {
     await appState.messageSubscriptionTask;
 }
 
-
-
-
-async function cleanupRealtimeChannels() {
-    appState.realtimeCleanupStarted = true;
-
-    const channelEntries = [
-        ["profiles", appState.profilesChannel],
-        ["friends", appState.friendsChannel],
-        ["message", appState.messageChannel],
-        ["presence", appState.presenceChannel],
-    ];
-
-    await Promise.all(
-        channelEntries
-            .filter(([, channel]) => channel)
-            .map(([, channel]) => supabaseClient.removeChannel(channel))
-    );
-
-    if (appState.profilesChannel === channelEntries[0][1]) appState.profilesChannel = null;
-    if (appState.friendsChannel === channelEntries[1][1]) appState.friendsChannel = null;
-    if (appState.messageChannel === channelEntries[2][1]) appState.messageChannel = null;
-    if (appState.presenceChannel === channelEntries[3][1]) appState.presenceChannel = null;
-}
-
 function updateFriendStatus(isOnline) {
     const statusText = document.getElementById("friend-online-status");
     const onlineIcon = document.getElementById("online-icon");
@@ -1314,7 +1292,6 @@ document.addEventListener("DOMContentLoaded", async () => {
         
         if (!isMobile) {
             if (event.key === 'Enter' && !event.shiftKey) {
-                event.preventDefault();
                 sendMessage();
             }
         }
@@ -1480,7 +1457,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                     if (activeSearch.trim()) {
                         displaySearchResults(filteredUsers, "No users match your search");
                     } else {
-                        displaySearchResults(allUsers, "No other users yet");
+                        displaySearchResults(appState.allUsers, "No other users yet");
                     }
                 }
             }

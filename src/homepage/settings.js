@@ -1,6 +1,7 @@
 import { supabaseClient } from "../config/supabaseClient.js";
 import { appState, loadCurrentUserProfile } from "./appState.js";
 import { showPopUp } from "../ui/popUp.js";
+import { cleanupRealtimeChannels } from "../homepage/realTime.js"
 
 // a username variable holder to prent multiple username update
 let isUpdatingUsername = false;
@@ -12,7 +13,6 @@ const contactBtn = document.getElementById("btn-contact-support");
 
 if (contactBtn) {
     contactBtn.addEventListener("click", async (event) => {
-        event.preventDefault();
 
         const { data: userData, error: userError } = await supabaseClient.auth.getUser();
 
@@ -55,6 +55,7 @@ if (contactBtn) {
         }
 
         showPopUp("Thank you for your message.");
+        console.log("contact messaged sent");
     });
 }
 
@@ -64,7 +65,6 @@ const deletetBtn = document.getElementById("btn-request-deletion");
 
 if (deletetBtn) {
     deletetBtn.addEventListener("click", async (event) => {
-        event.preventDefault();
 
         const { data: userData, error: userError } = await supabaseClient.auth.getUser();
 
@@ -106,7 +106,7 @@ if (deletetBtn) {
             return;
         }
 
-        const { error2 } = await supabaseClient
+        const { error: error2 } = await supabaseClient
             .from('profiles')
             .update({ status: false })
             .eq("id", userData.user.id)
@@ -120,6 +120,7 @@ if (deletetBtn) {
 
 
         logOut();
+        console.log("account deactivated");
         alert("Submitted, Account is now Deactivated\n\nEmail: jobparado13@gmail.com with the subject Account Reactivation Webtalk for account to be active again");
     });
 };
@@ -226,6 +227,7 @@ if (btnApplyChanges) {
         btnDiscardChanges.setAttribute("disabled", "");
         btnApplyChanges.setAttribute("disabled", "");
         inputUserField.readOnly = true;
+        console.log("username update sucess");
     });
 };
 
@@ -255,6 +257,6 @@ async function logOut() {
     appState.allChatFriends = [];
     appState.isRefreshingUsernameViews = false;
 
-
+    console.log("log out sucess");
     window.location.replace(appState.loginPageUrl);
 }
