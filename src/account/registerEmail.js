@@ -7,9 +7,6 @@ const btnRegister = document.getElementById("btn-register");
 // an event listener if button is clicked with async function means the function can pause at await
 btnRegister.addEventListener("click", async function (event) {
 
-    // prevents site from refreshing
-    event.preventDefault();
-
     // once btn is click grabs the stored values 
     const email = document.getElementById("email").value.trim();
     const password = document.getElementById("password").value;

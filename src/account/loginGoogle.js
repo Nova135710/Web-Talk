@@ -5,8 +5,6 @@ const btnLoginGoogle = document.getElementById("btn-login-google");
 
 if (btnLoginGoogle) {
   btnLoginGoogle.addEventListener("click", async (event) => {
-
-    event.preventDefault();
     
     // same declaration and uses provider google for login google
     const { error } = await supabaseClient.auth.signInWithOAuth({

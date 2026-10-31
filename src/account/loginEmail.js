@@ -17,8 +17,6 @@ const btnLoginEmail = document.getElementById("btn-login-email");
 if(btnLoginEmail) {
   btnLoginEmail.addEventListener("click", async (event) => {
 
-    event.preventDefault();
-
     const email = document.getElementById("email").value.trim();
     const password = document.getElementById("password").value;
 
