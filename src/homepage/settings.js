@@ -1,7 +1,7 @@
 import { supabaseClient } from "../config/supabaseClient.js";
 import { appState } from "./appState.js";
-import { showPopUp } from "../ui/popUp.js";
-import { cleanupRealtimeChannels } from "../homepage/realTime.js";
+import { showPopUp } from "../homepage/ui/popUp.js";
+import { cleanupRealtimeChannels } from "../homepage/realtime/realTimeClean.js";
 import { loadCurrentUserProfile } from "./profile/loadProfile.js";
 
 // a username variable holder to prent multiple username update
