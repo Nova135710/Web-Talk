@@ -1,22 +1,11 @@
 import { supabaseClient } from "../config/supabaseClient.js";
 
-const HOME_PAGE_URL = "/homePage.html";
-
-async function redirectIfAlreadyLoggedIn() {
-  const { data } = await supabaseClient.auth.getSession();
-
-  if (data.session) {
-    window.location.replace(HOME_PAGE_URL);
-  }
-}
-
-redirectIfAlreadyLoggedIn();
-
 const btnLoginEmail = document.getElementById("btn-login-email");
 
 if(btnLoginEmail) {
   btnLoginEmail.addEventListener("click", async (event) => {
 
+    // for button tag since its placed inside form tag just to double sure
     event.preventDefault();
 
     const email = document.getElementById("email").value.trim();
@@ -38,7 +27,7 @@ if(btnLoginEmail) {
       }
 
     if (data.session) {
-      window.location.replace(HOME_PAGE_URL);
+      window.location.replace("/homePage.html");
     }
   });
 };

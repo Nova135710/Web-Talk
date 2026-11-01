@@ -21,6 +21,7 @@
   },
   "homepage": "https://github.com/JobParado/Web-Talk#readme",
   "dependencies": {
+    "@google/genai": "^2.31.0",
     "@supabase/supabase-js": "^2.105.3",
     "@vercel/analytics": "^2.0.1",
     "bootstrap": "^5.3.8",

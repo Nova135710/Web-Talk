@@ -4,4 +4,6 @@ dist
 .env.local
 .env.*
 supabase/.temp/
+
 z_myFolder
+test.html

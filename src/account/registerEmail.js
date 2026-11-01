@@ -5,9 +5,9 @@ import { supabaseClient } from "../config/supabaseClient.js";
 const btnRegister = document.getElementById("btn-register");
 
 // an event listener if button is clicked with async function means the function can pause at await
-btnRegister.addEventListener("click", async function (event) {
+btnRegister.addEventListener("click", async (event) => {
 
-    // prevents site from refreshing
+    // for button tag since its placed inside form tag just to double sure
     event.preventDefault();
 
     // once btn is click grabs the stored values 

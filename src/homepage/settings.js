@@ -1,14 +1,19 @@
 import { supabaseClient } from "../config/supabaseClient.js";
-import { loadCurrentUserProfile, logOut,showPopUp } from "../homePage.js";
+import { appState } from "./appState.js";
+import { showPopUp } from "../ui/popUp.js";
+import { cleanupRealtimeChannels } from "../homepage/realTime.js";
+import { loadCurrentUserProfile } from "./profile/loadProfile.js";
 
-
+// a username variable holder to prent multiple username update
 let isUpdatingUsername = false;
 
+
+
+// contact settings
 const contactBtn = document.getElementById("btn-contact-support");
 
 if (contactBtn) {
-    contactBtn.addEventListener("click", async (event) => {
-        event.preventDefault();
+    contactBtn.addEventListener("click", async () => {
 
         const { data: userData, error: userError } = await supabaseClient.auth.getUser();
 
@@ -30,7 +35,7 @@ if (contactBtn) {
             showPopUp("Message cannot be empty");
             return;
         }
-            
+
         if (trimmedMessage.length < 3) {
             showPopUp("Please state at least 3 or more character of whats ur feedback or help needed?");
             return;
@@ -51,14 +56,16 @@ if (contactBtn) {
         }
 
         showPopUp("Thank you for your message.");
+        console.log("contact messaged sent");
     });
 }
 
+
+// request acccount deletion and deactivate account settings
 const deletetBtn = document.getElementById("btn-request-deletion");
 
 if (deletetBtn) {
     deletetBtn.addEventListener("click", async (event) => {
-        event.preventDefault();
 
         const { data: userData, error: userError } = await supabaseClient.auth.getUser();
 
@@ -69,55 +76,58 @@ if (deletetBtn) {
 
         const message = prompt("Why are u deactivating ur account?");
 
-            if (message === null) {
-                showPopUp("Account Deletion Cancelled");
-                return;
-            }
+        if (message === null) {
+            showPopUp("Account Deletion Cancelled");
+            return;
+        }
 
-            const trimmedMessage = message.trim();
+        const trimmedMessage = message.trim();
 
-            if (!trimmedMessage) {
-                showPopUp("Message cannot be empty");
-                return;
-            }
+        if (!trimmedMessage) {
+            showPopUp("Message cannot be empty");
+            return;
+        }
 
-            if (trimmedMessage.length < 3) {
-                showPopUp("Please state at least 3 or more character of why are deactivating your account");
-                return;
-            }
+        if (trimmedMessage.length < 3) {
+            showPopUp("Please state at least 3 or more character of why are deactivating your account");
+            return;
+        }
 
-            const { error } = await supabaseClient
-                .from("account deactivation requests")
-                .insert({
-                    user_id: userData.user.id,
-                    user_email: userData.user.email,
-                    message: trimmedMessage
-                });
+        const { error } = await supabaseClient
+            .from("account deactivation requests")
+            .insert({
+                user_id: userData.user.id,
+                user_email: userData.user.email,
+                message: trimmedMessage
+            });
 
-            if (error) {
-                showPopUp("Error sending message.");
-                console.error("Support insert error:", error.message);
-                return;
-            }
+        if (error) {
+            showPopUp("Error sending message.");
+            console.error("Support insert error:", error.message);
+            return;
+        }
 
-            const { error2 } = await supabaseClient
-                .from('profiles')
-                .update({ status: false })
-                .eq("id", userData.user.id)
-                .select();
+        const { error: error2 } = await supabaseClient
+            .from('profiles')
+            .update({ status: false })
+            .eq("id", userData.user.id)
+            .select();
 
-            if(error2) {
-                showPopUp("Error while deactivating account.");
-                console.error("Error insert error:", error2.message);
-                return;
-            }
+        if (error2) {
+            showPopUp("Error while deactivating account.");
+            console.error("Error insert error:", error2.message);
+            return;
+        }
 
 
         logOut();
-        alert("Submitted, Account is now Deactivated\n\nEmail: jobparado06@gmail.com with the subject Account Reactivation Webtalk for account to be active again");
+        console.log("account deactivated");
+        alert("Submitted, Account is now Deactivated\n\nEmail: jobparado13@gmail.com with the subject Account Reactivation Webtalk for account to be active again");
     });
 };
 
+
+// change username settings
 let btnChangeUsername = document.getElementById("btn-change-username");
 let btnDiscardChanges = document.getElementById("btn-discard-changes");
 let btnApplyChanges = document.getElementById("btn-apply-changes");
@@ -142,7 +152,7 @@ if (btnDiscardChanges) {
     btnDiscardChanges.addEventListener("click", async (event) => {
         await loadCurrentUserProfile();
         showPopUp("Changes are discarded");
-        
+
         btnDiscardChanges.setAttribute("disabled", "");
         btnApplyChanges.setAttribute("disabled", "");
         inputUserField.readOnly = true;
@@ -173,8 +183,8 @@ if (btnApplyChanges) {
             return;
         }
 
-        if (usernameInput.length > 16) {
-            showPopUp("Username must be 16 characters or less");
+        if (usernameInput.length > 30) {
+            showPopUp("Username must be 30 characters max or less");
             loadCurrentUserProfile();
             return
         }
@@ -218,5 +228,36 @@ if (btnApplyChanges) {
         btnDiscardChanges.setAttribute("disabled", "");
         btnApplyChanges.setAttribute("disabled", "");
         inputUserField.readOnly = true;
+        console.log("username update sucess");
     });
 };
+
+
+// logout functions settings
+const logoutButton = document.getElementById("btn-logout");
+
+if (logoutButton) {
+    logoutButton.addEventListener("click", logOut);
+}
+
+async function logOut() {
+
+    await cleanupRealtimeChannels();
+
+    const { error } = await supabaseClient.auth.signOut({ scope: "local" });
+
+    if (error) {
+        console.log(error.message);
+        return;
+    }
+
+    appState.currentUuid = null;
+    appState.currentChatUuid = null;
+    appState.currentChatUsername = "";
+    appState.currentConversationUuid = null;
+    appState.allChatFriends = [];
+    appState.isRefreshingUsernameViews = false;
+
+    console.log("log out sucess");
+    window.location.replace(appState.loginPageUrl);
+}
