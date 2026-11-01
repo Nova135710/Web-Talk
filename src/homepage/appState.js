@@ -19,7 +19,6 @@ import { getConnectedUserIds } from "./friends/fetchConnectedUsers.js";
 
 // variable objects for appState
 export const appState = {
-
     loginPageUrl: "/index.html",      // url login page
 
     // ACTIVE USER & CHAT (Who is talking to whom?)
@@ -30,19 +29,15 @@ export const appState = {
     currentChatUsername: "",        // Friend's name shown at the top of the chat panelFriend's name shown at the top of the chat panel
     currentConversationUuid: null,  // The shared chat room ID (e.g., "idA_idB")
 
-
     allChatFriends: [],    // List of your accepted friends (powers the sidebar chats)
     allUsers: [],          // List of strangers/non-friends (powers "Add Friends" search)
-
 
     // SAFETY LOCKS & SPEED GUARDS (Prevents glitches when clicking fast)
     navigationVersion: 0,                       // Stops slow messages from an old chat from leaking into a newly opened chat
     isRefreshingUsernameViews: false,           // Lock flag: stops multiple UI updates from running at the exact same second
     messageSubscriptionTask: Promise.resolve(), // Queue: makes sure switching chat rooms connects and disconnects one-by-one in
 
-
     realtimeCleanupStarted: false, // Shutdown flag: stops new connections from opening while logging out
-
 
     // REALTIME CHANNELS (Live WebSockets)
     profilesChannel: null, // Listens for username/profile edits
@@ -50,12 +45,10 @@ export const appState = {
     messageChannel: null,  // Listens for incoming messages in the currently open chat room
     presenceChannel: null, // Listens for online / offline status (dot indicator)
 
-
     // RESPONSIVE / SCREEN SIZE
     mediaQuery: window.matchMedia("(max-width: 768px)"), // Browser watcher checking if screen is phone-sized (<= 768px)
     isMobile: false,   // True if on phone: tells UI to hide sidebar and show back button when chat opens
 }
-
 
 // check if the currently chatting user is active if not
 // safety guard to disable chat or send file on the chat

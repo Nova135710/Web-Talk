@@ -27,7 +27,7 @@ if(btnLoginEmail) {
       }
 
     if (data.session) {
-      window.location.replace(HOME_PAGE_URL);
+      window.location.replace("/homePage.html");
     }
   });
 };
