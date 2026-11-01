@@ -40,33 +40,189 @@ WebTalk handles authentication, friend management, live presence, and rich media
 | Utilities | browser-image-compression |
 
 ## Project structure (will change soon due to the src revamp and bug fixing and optmization)
+new goal structure
 
-```text
-.
-├── index.html               # Login page
-├── create.html               # Registration page
-├── homePage.html            # Main app: chats / friends / settings tabs
-├── src/
-│   ├── homePage.js          # Messaging, friends, presence, uploads
-│   ├── account/
-│   │   ├── account.js       # Username changes, support, account deletion
-│   │   ├── loginEmail.js
-│   │   ├── loginGoogle.js
-│   │   └── registerEmail.js
-│   ├── config/
-│   │   └── supabaseClient.js
-│   └── fetchData/
-│       ├── fetchUsers.js
-│       └── friendLists.js
-├── css/
-├── public/
-│   ├── images/favicon_io/
-│   ├── site.webmanifest
-│   └── sw.js                # Service worker
-├── supabase/
-│   ├── config.toml
-│   └── migrations/          # Database schema
-└── vite.config.js
+```
+src/homepage/
+│
+├── main.js                         // [EXISTING → RENAMED]
+│                                    // Formerly appState.js (1,426 lines).
+│                                    // Main entry point of the homepage.
+│                                    // Initializes the homepage and its modules.
+│                                    // Handles startup, top-level DOM events,
+│                                    // browser navigation and cleanup.
+│                                    // Contains the remaining application wiring
+│                                    // after the other functions are extracted.
+│
+├── checkSessionHomePage.js          // [EXISTING]
+│                                    // Checks whether the user has a valid
+│                                    // Supabase login session.
+│                                    // Checks whether the account is deactivated.
+│                                    // Redirects unauthorized users to login.
+│
+├── settings.js                     // [EXISTING]
+│                                    // Handles homepage settings:
+│                                    // - Contact support messages
+│                                    // - Account deactivation requests
+│                                    // - Changing usernames
+│                                    // - Discarding username changes
+│                                    // - Logging out
+│
+│
+├── state/                           // [NEW FOLDER]
+│   │
+│   └── appState.js                  // [NEW]
+│                                    // Holds the shared application state.
+│                                    // Stores current user information,
+│                                    // friend lists, current chat information,
+│                                    // conversation IDs and realtime channels.
+│                                    // Contains the appState object only.
+│                                    // Imports nothing from other app modules.
+│
+│
+├── friends/                         // [EXISTING FOLDER]
+│   │
+│   ├── fetchAllUsers.js              // [EXISTING]
+│   │                                // Fetches active users from Supabase.
+│   │                                // Excludes the currently logged-in user.
+│   │                                // Returns user data for other modules.
+│   │
+│   ├── fetchConnectedUsers.js        // [EXISTING]
+│   │                                // Fetches existing friend relationships.
+│   │                                // Returns connected user IDs.
+│   │                                // Includes pending and accepted relationships.
+│   │
+│   ├── friendLoaders.js              // [NEW]
+│   │                                // Loads and searches friend information.
+│   │                                // - loadUsers()
+│   │                                // - searchUsers()
+│   │                                // - fetchFriendRequests() [private]
+│   │                                // - loadFriendRequests()
+│   │                                // - searchChatFriends()
+│   │                                // Updates appState and refreshes friend lists.
+│   │
+│   ├── friendActions.js              // [NEW]
+│   │                                // Handles operations that modify
+│   │                                // friend relationships in Supabase.
+│   │                                // - sendFriendRequest()
+│   │                                // - handleFriendRequestAction()
+│   │                                // Handles sending, accepting, cancelling,
+│   │                                // declining and unfriending.
+│   │
+│   └── friendButtons.js              // [NEW]
+│                                    // Handles friend-related button clicks.
+│                                    // Connects DOM events to friend actions.
+│                                    // - bindAddFriendButtons()
+│                                    // - bindFriendRequestButtons()
+│                                    // - bindCurrentFriendButtons()
+│                                    // - bindChatButtons()
+│
+│
+├── chat/                            // [NEW FOLDER]
+│   │
+│   ├── chatPanel.js                 // [NEW]
+│   │                                // Controls the chat interface layout.
+│   │                                // Shows and hides the chat panel.
+│   │                                // Handles empty chat screens,
+│   │                                // conversation headers and mobile layout.
+│   │                                // - showChatPanel()
+│   │                                // - showEmptyChatPanel()
+│   │                                // - updateCurrentConversationHeader()
+│   │                                // - showChatsMobile()
+│   │                                // - backButtonMobile()
+│   │                                // - handleDeviceChange()
+│   │
+│   ├── messages.js                  // [NEW]
+│   │                                // Handles actual chat messages.
+│   │                                // - isUserActive()
+│   │                                // - sendMessage()
+│   │                                // - loadMessage()
+│   │                                // Also contains private message helpers:
+│   │                                // - addLongPressListener()
+│   │                                // - DeleteFileFromBucket()
+│   │                                // - scrollMessageContainerToBottom()
+│   │                                // Loads, sends, displays and deletes messages.
+│   │
+│   ├── openChat.js                  // [NEW]
+│   │                                // Handles opening a conversation.
+│   │                                // - message() [original function name]
+│   │                                // Sets the current conversation.
+│   │                                // Updates the URL and browser history.
+│   │                                // Coordinates chatPanel, messages
+│   │                                // and realtime channels.
+│   │
+│   └── fileUpload.js                // [NEW]
+│                                    // Handles chat file uploads.
+│                                    // - initFileUpload()
+│                                    // - handleSingleFileUpload()
+│                                    // - uploadFile()
+│                                    // Validates file types and sizes.
+│                                    // Compresses images.
+│                                    // Uploads files to Supabase Storage.
+│                                    // Inserts uploaded-file message records.
+│
+│
+├── profile/                         // [EXISTING FOLDER]
+│   │
+│   ├── createProfile.js              // [EXISTING]
+│   │                                // Creates a user's profile in Supabase
+│   │                                // when a profile row does not exist.
+│   │                                // Generates a default username from
+│   │                                // the user's email address.
+│   │
+│   └── loadProfile.js                // [EXISTING]
+│                                    // Retrieves the logged-in user's profile.
+│                                    // Updates appState.myUsername.
+│                                    // Displays the user's username and email
+│                                    // in the settings form.
+│
+│
+├── realtime/                        // [EXISTING FOLDER]
+│   │
+│   ├── realTimeClean.js               // [EXISTING]
+│   │                                // Cleans up and removes Supabase
+│   │                                // realtime channels.
+│   │                                // Used during logout and page cleanup.
+│   │
+│   └── channels.js                   // [NEW]
+│                                    // Manages Supabase realtime subscriptions.
+│                                    // - subscribeToPresence()
+│                                    // - subscribeToMessages()
+│                                    // - refreshFriendPresence()
+│                                    // - startLiveUpdates()
+│                                    // Also handles:
+│                                    // - Profile/username changes
+│                                    // - Friend request changes
+│                                    // - Online presence updates
+│                                    // - Friend status checks
+│
+│
+├── online_status/                   // [EXISTING FOLDER]
+│   │
+│   └── userStatus.js                // [EXISTING]
+│                                    // Detects browser internet connectivity.
+│                                    // Displays a popup when the user goes
+│                                    // offline or comes back online.
+│
+│
+└── ui/                              // [EXISTING FOLDER]
+    │
+    ├── friendLists.js                // [EXISTING]
+    │                                  // Builds and displays the friend UI.
+    │                                  // - Chat friends list
+    │                                  // - Current friends list
+    │                                  // - Add friends search results
+    │                                  // - Pending friend requests
+    │
+    ├── popUp.js                      // [EXISTING]
+    │                                  // Displays temporary popup messages.
+    │                                  // Automatically clears popups
+    │                                  // after five seconds.
+    │
+    └── tabs.js                       // [EXISTING]
+                                       // Handles homepage tab navigation.
+                                       // Switches between Chats, Friends
+                                       // and Settings content.
 ```
 
 ## Getting started
