@@ -1,5 +1,9 @@
 <img src="public/images/favicon_io/android-chrome-512x512.png" alt="WebTalk logo" width="96">
 
+ [!WARNING]
+> Readme is inaccurate right now to be updated later since the src folder is being modified
+
+
 # WebTalk 💬
 
 [![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)](https://vitejs.dev)
