@@ -16,6 +16,7 @@ if(btnLoginEmail) {
       return;
     }
 
+    // the supabase api that does the signin email
     const { data, error } = await supabaseClient.auth.signInWithPassword({
       email,
       password
