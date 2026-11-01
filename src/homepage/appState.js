@@ -6,13 +6,13 @@ import {
     displayFriendRequests,
     displayCurrentFriends,
     displayChatFriends
-} from "../ui/friendLists.js";
+} from "./ui/friendLists.js";
 
 import imageCompression from "browser-image-compression";
 
-import { showPopUp } from "../ui/popUp.js";
+import { showPopUp } from "./ui/popUp.js";
 import { checkUserSession } from "./checkUserSession.js";
-import { cleanupRealtimeChannels } from "./realTime.js";
+import { cleanupRealtimeChannels } from "./realtime/realTimeClean.js";
 import { createProfileRow } from "./profile/createProfile.js";
 import { loadCurrentUserProfile } from "./profile/loadProfile.js";
 import { getConnectedUserIds } from "./friends/fetchConnectedUsers.js";
