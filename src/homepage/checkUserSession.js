@@ -1,6 +1,6 @@
 import { supabaseClient } from "../config/supabaseClient";
 
-// checks if user had session and directly redirects to homepage
+// checks if user had active session if not go back to login page if valid returns a valid pass and approved
 export async function checkUserSession(appState, LOGIN_PAGE_URL) {
 
     const { data: sessionData, error: sessionError } = await supabaseClient.auth.getSession();
