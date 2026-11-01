@@ -131,7 +131,7 @@ async function sendFriendRequest(targetUserUuid) {
         return;
     }
 
-    const { data, error } = await supabaseClient
+    const { error } = await supabaseClient
         .from("friends")
         .insert([
             { user_id: appState.currentUuid, friend_id: targetUserUuid, status: "pending" },
