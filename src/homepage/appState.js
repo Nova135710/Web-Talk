@@ -50,8 +50,7 @@ export const appState = {
     isMobile: false,   // True if on phone: tells UI to hide sidebar and show back button when chat opens
 }
 
-// check if the currently chatting user is active if not
-// safety guard to disable chat or send file on the chat
+// check if the currently chatting user is active if not it acts as safety guard to disable chat or send file on the chat
 async function isUserActive(userId) {
     const { data: profile, error } = await supabaseClient
         .from("profiles")
@@ -66,6 +65,7 @@ async function isUserActive(userId) {
     return profile.status === true;
 }
 
+// a functions that refresh and load users and connected friends
 async function loadUsers() {
     const users = await fetchUsers();
     const connectedIds = await getConnectedUserIds();
@@ -73,9 +73,11 @@ async function loadUsers() {
     // Filters out anyone you are already friends with or have pending requests wit
     appState.allUsers = (users || []).filter((user) => !connectedIds.has(user.id));
 
+    // calls a function that displays the list of new available friends to add in the friends tab
     displaySearchResults(appState.allUsers, "No other users yet");
 }
 
+// a function that search specific user based on their username
 function searchUsers(searchTerm) {
     const normalized = searchTerm.trim().toLowerCase();
 
