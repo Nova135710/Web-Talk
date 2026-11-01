@@ -1,5 +1,5 @@
 import { supabaseClient } from "../config/supabaseClient.js";
-import { showPopUp } from "../ui/popUp.js";
+import { showPopUp } from "../homepage/ui/popUp.js";
 
 const btnLoginGoogle = document.getElementById("btn-login-google");
 
