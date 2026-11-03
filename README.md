@@ -39,190 +39,75 @@ WebTalk handles authentication, friend management, live presence, and rich media
 | UI | Bootstrap 5, Bootstrap Icons |
 | Utilities | browser-image-compression |
 
-## Project structure (will change soon due to the src revamp and bug fixing and optmization)
+## Project structure (will change soon due to the src refactor and bug fixing and optmization)
 new goal structure
 
 ```
-src/homepage/
+WebTalk/
+├─ index.html                  login page.
+├─ create.html                 sign-up page.
+├─ homePage.html               the website homepage
+│                              EDIT in step 10: the <MAIN SCRIPT> line changes from appState.js to main.js
+├─ vite.config.js              the script that opens the local build upon npm run dev
+├─ package.json / package-lock.json / README.md / .gitignore
+├─ css/                        the designs
+├─ images/favicon_io/          favicons
+├─ public/                     sw.js (service worker, network-first) · site.webmanifest · images/
+├─ supabase/                   config.toml · migrations/ (schema + RLS hardening SQL)
+├─ .env.local                  (git-ignored) VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, VITE_GEMENI_API
+├─ test.html, z_myFolder/      (git-ignored) self files
+├─ node_modules/, dist/        (git-ignored) local storage container for dependencies, generated build tool by vite
 │
-├── main.js                         // [EXISTING → RENAMED]
-│                                    // Formerly appState.js (1,426 lines).
-│                                    // Main entry point of the homepage.
-│                                    // Initializes the homepage and its modules.
-│                                    // Handles startup, top-level DOM events,
-│                                    // browser navigation and cleanup.
-│                                    // Contains the remaining application wiring
-│                                    // after the other functions are extracted.
-│
-├── checkSessionHomePage.js          // [EXISTING]
-│                                    // Checks whether the user has a valid
-│                                    // Supabase login session.
-│                                    // Checks whether the account is deactivated.
-│                                    // Redirects unauthorized users to login.
-│
-├── settings.js                     // [EXISTING]
-│                                    // Handles homepage settings:
-│                                    // - Contact support messages
-│                                    // - Account deactivation requests
-│                                    // - Changing usernames
-│                                    // - Discarding username changes
-│                                    // - Logging out
-│
-│
-├── state/                           // [NEW FOLDER]
-│   │
-│   └── appState.js                  // [NEW]
-│                                    // Holds the shared application state.
-│                                    // Stores current user information,
-│                                    // friend lists, current chat information,
-│                                    // conversation IDs and realtime channels.
-│                                    // Contains the appState object only.
-│                                    // Imports nothing from other app modules.
-│
-│
-├── friends/                         // [EXISTING FOLDER]
-│   │
-│   ├── fetchAllUsers.js              // [EXISTING]
-│   │                                // Fetches active users from Supabase.
-│   │                                // Excludes the currently logged-in user.
-│   │                                // Returns user data for other modules.
-│   │
-│   ├── fetchConnectedUsers.js        // [EXISTING]
-│   │                                // Fetches existing friend relationships.
-│   │                                // Returns connected user IDs.
-│   │                                // Includes pending and accepted relationships.
-│   │
-│   ├── friendLoaders.js              // [NEW]
-│   │                                // Loads and searches friend information.
-│   │                                // - loadUsers()
-│   │                                // - searchUsers()
-│   │                                // - fetchFriendRequests() [private]
-│   │                                // - loadFriendRequests()
-│   │                                // - searchChatFriends()
-│   │                                // Updates appState and refreshes friend lists.
-│   │
-│   ├── friendActions.js              // [NEW]
-│   │                                // Handles operations that modify
-│   │                                // friend relationships in Supabase.
-│   │                                // - sendFriendRequest()
-│   │                                // - handleFriendRequestAction()
-│   │                                // Handles sending, accepting, cancelling,
-│   │                                // declining and unfriending.
-│   │
-│   └── friendButtons.js              // [NEW]
-│                                    // Handles friend-related button clicks.
-│                                    // Connects DOM events to friend actions.
-│                                    // - bindAddFriendButtons()
-│                                    // - bindFriendRequestButtons()
-│                                    // - bindCurrentFriendButtons()
-│                                    // - bindChatButtons()
-│
-│
-├── chat/                            // [NEW FOLDER]
-│   │
-│   ├── chatPanel.js                 // [NEW]
-│   │                                // Controls the chat interface layout.
-│   │                                // Shows and hides the chat panel.
-│   │                                // Handles empty chat screens,
-│   │                                // conversation headers and mobile layout.
-│   │                                // - showChatPanel()
-│   │                                // - showEmptyChatPanel()
-│   │                                // - updateCurrentConversationHeader()
-│   │                                // - showChatsMobile()
-│   │                                // - backButtonMobile()
-│   │                                // - handleDeviceChange()
-│   │
-│   ├── messages.js                  // [NEW]
-│   │                                // Handles actual chat messages.
-│   │                                // - isUserActive()
-│   │                                // - sendMessage()
-│   │                                // - loadMessage()
-│   │                                // Also contains private message helpers:
-│   │                                // - addLongPressListener()
-│   │                                // - DeleteFileFromBucket()
-│   │                                // - scrollMessageContainerToBottom()
-│   │                                // Loads, sends, displays and deletes messages.
-│   │
-│   ├── openChat.js                  // [NEW]
-│   │                                // Handles opening a conversation.
-│   │                                // - message() [original function name]
-│   │                                // Sets the current conversation.
-│   │                                // Updates the URL and browser history.
-│   │                                // Coordinates chatPanel, messages
-│   │                                // and realtime channels.
-│   │
-│   └── fileUpload.js                // [NEW]
-│                                    // Handles chat file uploads.
-│                                    // - initFileUpload()
-│                                    // - handleSingleFileUpload()
-│                                    // - uploadFile()
-│                                    // Validates file types and sizes.
-│                                    // Compresses images.
-│                                    // Uploads files to Supabase Storage.
-│                                    // Inserts uploaded-file message records.
-│
-│
-├── profile/                         // [EXISTING FOLDER]
-│   │
-│   ├── createProfile.js              // [EXISTING]
-│   │                                // Creates a user's profile in Supabase
-│   │                                // when a profile row does not exist.
-│   │                                // Generates a default username from
-│   │                                // the user's email address.
-│   │
-│   └── loadProfile.js                // [EXISTING]
-│                                    // Retrieves the logged-in user's profile.
-│                                    // Updates appState.myUsername.
-│                                    // Displays the user's username and email
-│                                    // in the settings form.
-│
-│
-├── realtime/                        // [EXISTING FOLDER]
-│   │
-│   ├── realTimeClean.js               // [EXISTING]
-│   │                                // Cleans up and removes Supabase
-│   │                                // realtime channels.
-│   │                                // Used during logout and page cleanup.
-│   │
-│   └── channels.js                   // [NEW]
-│                                    // Manages Supabase realtime subscriptions.
-│                                    // - subscribeToPresence()
-│                                    // - subscribeToMessages()
-│                                    // - refreshFriendPresence()
-│                                    // - startLiveUpdates()
-│                                    // Also handles:
-│                                    // - Profile/username changes
-│                                    // - Friend request changes
-│                                    // - Online presence updates
-│                                    // - Friend status checks
-│
-│
-├── online_status/                   // [EXISTING FOLDER]
-│   │
-│   └── userStatus.js                // [EXISTING]
-│                                    // Detects browser internet connectivity.
-│                                    // Displays a popup when the user goes
-│                                    // offline or comes back online.
-│
-│
-└── ui/                              // [EXISTING FOLDER]
-    │
-    ├── friendLists.js                // [EXISTING]
-    │                                  // Builds and displays the friend UI.
-    │                                  // - Chat friends list
-    │                                  // - Current friends list
-    │                                  // - Add friends search results
-    │                                  // - Pending friend requests
-    │
-    ├── popUp.js                      // [EXISTING]
-    │                                  // Displays temporary popup messages.
-    │                                  // Automatically clears popups
-    │                                  // after five seconds.
-    │
-    └── tabs.js                       // [EXISTING]
-                                       // Handles homepage tab navigation.
-                                       // Switches between Chats, Friends
-                                       // and Settings content.
+└─ src/
+   ├─ account/                                         ── login / sign-up pages (not part of the split)
+   │  ├─ session.js              7   (unchanged) if already logged in → redirect to /homePage.html
+   │  ├─ checkBox.js             6   (unchanged) "show password" checkbox
+   │  ├─ loginEmail.js          33   (unchanged) email + password sign-in
+   │  ├─ loginGoogle.js         28   (unchanged) Google OAuth sign-in
+   │  └─ registerEmail.js       49   (unchanged) sign-up
+   ├─ analytics/
+   │  └─ vercel.js               2   (unchanged) Vercel analytics inject()
+   ├─ pwa/
+   │  └─ pwa.js                  8   (unchanged) registers /sw.js
+   ├─ config/
+   │  └─ supabaseClient.js      17   (unchanged) THE shared Supabase connection (reads VITE_ env vars)
+   │
+   └─ homepage/                                        ── the chat app
+      ├─ main.js               ~211  RENAMED  ← what is left of appState.js: startup order + top-level listeners
+      ├─ checkSessionHomePage.js 43  (unchanged) checkUserSession(): redirect if no session / deactivated
+      ├─ settings.js           263   EDIT       support form · deactivation request · change username · logout
+      │
+      ├─ state/                                       NEW folder
+      │  └─ appState.js        ~32   NEW   the shared-memory object. Imports NOTHING
+      │
+      ├─ friends/
+      │  ├─ fetchAllUsers.js    36   (unchanged) query: every active user except me
+      │  ├─ fetchConnectedUsers.js 42 EDIT      query: ids of everyone I'm already connected to (friend or pending)
+      │  ├─ friendLoaders.js  ~124   NEW   READ side: load lists → save in appState → redraw
+      │  ├─ friendActions.js  ~169   NEW   WRITE side: change the friends table, then refresh
+      │  └─ friendButtons.js   ~100  NEW   WIRE side: click on a list → call an action
+      │
+      ├─ chat/                                        NEW folder
+      │  ├─ chatPanel.js      ~109   NEW   show / hide the chat panel, header text, phone layout
+      │  ├─ messages.js       ~341   NEW   send, load + draw, delete messages
+      │  ├─ openChat.js        ~47   NEW   open one conversation (the orchestrator)
+      │  └─ fileUpload.js     ~143   NEW   paperclip: validate, compress, upload, record
+      │
+      ├─ realtime/
+      │  ├─ realTimeClean.js    31   EDIT       closes all 4 channels (logout / page unload)
+      │  └─ channels.js       ~219   NEW   ALL live WebSocket code: presence, messages, profiles, friends
+      │
+      ├─ profile/
+      │  ├─ createProfile.js    49   (unchanged) first login: insert the profiles row
+      │  └─ loadProfile.js      42   EDIT       fills username/email inputs, sets appState.myUsername
+      │
+      ├─ online_status/
+      │  └─ userStatus.js       11   (unchanged) "You are offline" / "back online" popups
+      │
+      └─ ui/
+         ├─ friendLists.js     299   (unchanged) 4 renderers: chat list · current friends · add-friend results · pending requests
+         ├─ popUp.js            23   (unchanged) showPopUp(): the 5-second alert in #container-top
+         └─ tabs.js             31   (unchanged) tab switching
 ```
 
 ## Getting started
