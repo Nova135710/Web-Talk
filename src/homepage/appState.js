@@ -1,6 +1,5 @@
 import { supabaseClient } from "../config/supabaseClient.js";
 import { fetchUsers } from "./friends/fetchAllUsers.js";
-
 import {
     displaySearchResults,
     displayFriendRequests,
