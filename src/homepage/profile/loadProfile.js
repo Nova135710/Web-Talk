@@ -1,5 +1,5 @@
 import { supabaseClient } from "../../config/supabaseClient.js";
-import { appState } from "../appState.js";
+import { appState } from "../state/appState.js";
 
 export async function loadCurrentUserProfile() {
     const { data: userData, error: userError } = await supabaseClient.auth.getUser();

@@ -1,5 +1,5 @@
 import { supabaseClient } from "../../config/supabaseClient.js";
-import { appState } from "../appState.js";
+import { appState } from "../state/appState.js";
 
 
 // returns a set of users connected as friends
