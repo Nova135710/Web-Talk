@@ -1,4 +1,4 @@
-// Current friend list Main Chat
+// Current main friends available list Main homepage Chat
 export function displayChatFriends(acceptedFriends, currentUuid) {
 	const chatList = document.getElementById("chat-list");
 

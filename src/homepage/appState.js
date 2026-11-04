@@ -1,19 +1,17 @@
-import { supabaseClient } from "../config/supabaseClient.js";
-import { appState } from "./state/appState.js";
-import { fetchUsers } from "./friends/fetchAllUsers.js";
-import {
-    displaySearchResults,
-    displayFriendRequests,
-    displayCurrentFriends,
-    displayChatFriends
-} from "./ui/friendLists.js";
 import imageCompression from "browser-image-compression";
-import { showPopUp } from "./ui/popUp.js";
 import { checkUserSession } from "./checkSessionHomePage.js";
 import { cleanupRealtimeChannels } from "./realtime/realTimeClean.js";
 import { createProfileRow } from "./profile/createProfile.js";
 import { loadCurrentUserProfile } from "./profile/loadProfile.js";
-import { getConnectedUserIds } from "./friends/fetchConnectedUsers.js";
+
+import {
+    loadFriendRequests,
+    loadUsers,
+    searchChatFriends,
+    searchUsers
+} from "./friends/friendLoaders.js";
+
+import { appState } from "./state/appState.js";
 
 
 // check if the currently chatting user is active if not it acts as safety guard to disable chat or send file on the chat
@@ -31,28 +29,7 @@ async function isUserActive(userId) {
     return profile.status === true;
 }
 
-// a functions that refresh and load users and connected friends
-async function loadUsers() {
-    const users = await fetchUsers();
-    const connectedIds = await getConnectedUserIds();
 
-    // Filters out anyone you are already friends with or have pending requests wit
-    appState.allUsers = (users || []).filter((user) => !connectedIds.has(user.id));
-
-    // calls a function that displays the list of new available friends to add in the friends tab
-    displaySearchResults(appState.allUsers, "No other users yet");
-}
-
-// a function that search specific user based on their username
-function searchUsers(searchTerm) {
-    const normalized = searchTerm.trim().toLowerCase();
-
-    if (!normalized) {
-        return appState.allUsers;
-    }
-
-    return appState.allUsers.filter((user) => user.username?.toLowerCase().includes(normalized));
-}
 
 
 function bindAddFriendButtons() {
@@ -122,99 +99,6 @@ async function sendFriendRequest(targetUserUuid) {
 
 
 
-async function fetchFriendRequests() {
-    // No logged-in user means there is nothing to load.
-    if (!appState.currentUuid) {
-        return [];
-    }
-
-    // Get friend requests involving the current user.
-    const { data: requests, error: requestsError } = await supabaseClient
-        .from("friends")
-        .select("id, user_id, friend_id, status, created_at")
-        .or(`user_id.eq.${appState.currentUuid},friend_id.eq.${appState.currentUuid}`)
-        .order("created_at", { ascending: false });
-
-    // Stop if the request failed.
-    if (requestsError) {
-        console.error("Failed to fetch friend requests:", requestsError.message);
-        showPopUp(`Failed to load friend requests: ${requestsError.message}`);
-        return [];
-    }
-
-    // No friends or requests found.
-    if (!requests || requests.length === 0) {
-        return [];
-    }
-
-    // Collect the IDs of everyone in the friend relationships.
-    const uniqueUserIds = [...new Set(
-        requests.flatMap((requestRow) => [
-            requestRow.user_id,
-            requestRow.friend_id
-        ])
-    )];
-
-    // Get usernames for those users.
-    const { data: profileRows, error: profilesError } = await supabaseClient
-        .from("profiles")
-        .select("id, username")
-        .in("id", uniqueUserIds);
-
-    // Stop if the profile lookup failed.
-    if (profilesError) {
-        console.error("Failed to fetch usernames:", profilesError.message);
-        showPopUp(`Failed to load usernames: ${profilesError.message}`);
-        return [];
-    }
-
-    // Make a lookup table so we can find a username using a user ID.
-    const usernameById = new Map(
-        (profileRows || []).map((profile) => [
-            profile.id,
-            profile.username
-        ])
-    );
-
-    // Add the sender and receiver usernames to each request.
-    // Deactivated users are intentionally kept here so old chats remain visible.
-    return requests.map((requestRow) => ({
-        ...requestRow,
-        sender_username:
-            usernameById.get(requestRow.user_id) || "Unknown user",
-        receiver_username:
-            usernameById.get(requestRow.friend_id) || "Unknown user",
-    }));
-}
-
-function searchChatFriends(searchTerm) {
-    const normalized = searchTerm.trim().toLowerCase();
-
-    if (!normalized) {
-        return appState.allChatFriends;
-    }
-
-    return appState.allChatFriends.filter((friendRow) =>
-        (friendRow.other_username || "").toLowerCase().includes(normalized)
-    );
-}
-
-async function loadFriendRequests() {
-    const requests = await fetchFriendRequests();
-    const acceptedFriends = requests.filter((requestRow) => requestRow.status === "accepted");
-    const pendingRequests = requests.filter((requestRow) => requestRow.status === "pending");
-
-    appState.allChatFriends = acceptedFriends.map((requestRow) => ({
-        ...requestRow,
-        other_username: requestRow.user_id === appState.currentUuid
-            ? requestRow.receiver_username
-            : requestRow.sender_username,
-    }));
-
-    displayChatFriends(appState.allChatFriends, appState.currentUuid);
-    displayCurrentFriends(acceptedFriends, appState.currentUuid);
-    displayFriendRequests(pendingRequests, appState.currentUuid);
-}
 
 function getVisibleTabName() {
     const visibleTab = document.querySelector(".tab-content.is-visible");
