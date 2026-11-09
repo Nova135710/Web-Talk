@@ -519,8 +519,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     // safety guard if element is null it crashes
-    if (!fileButton) {
-        console.log("send file button element doenst exist");
+    if (!fileButton || !fileInput) {
+        console.error("File upload controls not found");
         return;
     }
 
@@ -530,6 +530,10 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     fileInput.addEventListener("change", async function () {
         if (this.files.length === 0) return;
+
+        if (!appState.isFileSentDone) {
+            return;
+        }
 
         // 1. Safety check active chat & deactivated user ONCE before starting
         if (!appState.currentChatUuid || !(await isUserActive(appState.currentChatUuid))) {
@@ -542,6 +546,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         const files = Array.from(this.files);
 
         // Disable the button while uploading all files
+        appState.isFileSentDone = false;
         fileButton.disabled = true;
 
         try {
@@ -554,6 +559,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             showPopUp("An error occurred during file upload.");
         } finally {
             // 3. Always re-enable button and reset input (so the same file can be uploaded again)
+            appState.isFileSentDone = true;
             fileButton.disabled = false;
             this.value = "";
         }

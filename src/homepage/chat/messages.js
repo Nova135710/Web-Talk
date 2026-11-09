@@ -17,23 +17,40 @@ export async function isUserActive(userId) {
     return profile.status === true;
 }
 
-
-
 // when user clicks sends 
 export async function sendMessage() {
-    const userMessage = document.getElementById("user-message");
+    if (!appState.isMessageSentDone) {
+        return;
+    }
 
     if (!appState.currentChatUuid || !(await isUserActive(appState.currentChatUuid))) {
         showPopUp("This user account is currently deactivated, Cannot send message or files");
         return;
     }
 
-    if (userMessage.value && userMessage.value.trim().length > 0) {
-        const actualMessage = userMessage.value;
-        userMessage.value = "";
-        userMessage.blur();
-        userMessage.focus();
+    const userMessage = document.getElementById("user-message");
+    const sentButton = document.getElementById("btn-send-message");
 
+    if (!userMessage || !sentButton) {
+        console.error("Message input or send button not found.");
+        return;
+    }
+
+    const actualMessage = userMessage.value.trim();
+
+    if (!actualMessage) {
+        showPopUp("Please enter a message");
+        return;
+    }
+
+    if (!appState.currentChatUuid) {
+        showPopUp("No chat is selected");
+        return;
+    }
+
+    appState.isMessageSentDone = false;
+    sentButton.disabled = true;
+    try {
         const { error } = await supabaseClient
             .from('messages')
             .insert([
@@ -50,10 +67,15 @@ export async function sendMessage() {
         if (error) {
             console.error("Failed to send message: ", error.message);
             showPopUp("Message failed to send.");
-            return
+            return;
         }
-    } else {
-        showPopUp("Please Enter a message");
+
+        userMessage.value = "";
+        userMessage.blur();
+        userMessage.focus();
+    } finally {
+        appState.isMessageSentDone = true;
+        sentButton.disabled = false;
     }
 }
 
