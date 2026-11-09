@@ -29,4 +29,8 @@ export const appState = {
     // RESPONSIVE / SCREEN SIZE
     mediaQuery: window.matchMedia("(max-width: 768px)"), // Browser watcher checking if screen is phone-sized (<= 768px)
     isMobile: false,   // True if on phone: tells UI to hide sidebar and show back button when chat opens
+
+    // prevents sending multiple messages and files at the same time where the current request is not yet done
+    isMessageSentDone: true,
+    isFileSentDone: true,
 }
