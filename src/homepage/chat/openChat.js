@@ -10,6 +10,8 @@ import {
 } from "../realtime/channels.js";
 import { appState } from "../state/appState.js";
 
+
+// a functions that takes user target id and target username and call other functions to work together
 export async function message(targetUserId, targetUsername, updateHistory = true) {
     const currentNavigationVersion = ++appState.navigationVersion;
 
