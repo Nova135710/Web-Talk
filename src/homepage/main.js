@@ -1,9 +1,8 @@
 import { supabaseClient } from "../config/supabaseClient.js";
 import { appState } from "./state/appState.js";
-import { checkUserSession } from "./checkSessionHomePage.js";
+import { checkUserSession } from "./auth/checkSessionHomePage.js";
 import { createProfileRow } from "./profile/createProfile.js";
 import { loadCurrentUserProfile } from "./profile/loadProfile.js";
-import imageCompression from "browser-image-compression";
 import { cleanupRealtimeChannels } from "./realtime/realTimeClean.js";
 import {
     loadFriendRequests,
@@ -17,14 +16,12 @@ import {
     showEmptyChatPanel,
 } from "./chat/chatPanel.js";
 import { 
-    isUserActive,
     sendMessage
 } from "./chat/messages.js";
 import {
     startLiveUpdates,
     subscribeToPresence
 } from "./realtime/channels.js";
-import { showPopUp } from "./ui/popUp.js";
 import { message } from "./chat/openChat.js";
 import { 
 bindAddFriendButtons,
@@ -33,6 +30,10 @@ bindCurrentFriendButtons,
 bindChatButtons
 } from "./friends/friendButtons.js";
 import { initializeFileUpload } from "./chat/fileUpload.js";
+import {
+    displayChatFriends,
+    displaySearchResults
+} from "./ui/friendLists.js";
 
 const closeChatBtn = document.getElementById("btn-close-chat");
 
@@ -156,13 +157,15 @@ document.addEventListener("DOMContentLoaded", async () => {
     const userMessage = document.getElementById("user-message");
 
     // to create a new line when sending message
-    userMessage.addEventListener('keydown', function (event) {
-        if (!isMobile) {
-            if (event.key === 'Enter' && !event.shiftKey) {
-                sendMessage();
+    if (userMessage) {
+        userMessage.addEventListener('keydown', function (event) {
+            if (!isMobile) {
+                if (event.key === 'Enter' && !event.shiftKey) {
+                    sendMessage();
+                }
             }
-        }
-    });
+        });
+    }
 
     const searchInput = document.getElementById("friends-search-input");
     if (searchInput) {
