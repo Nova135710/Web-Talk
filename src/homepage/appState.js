@@ -18,7 +18,6 @@ import {
 } from "./chat/chatPanel.js";
 import { 
     isUserActive,
-    loadMessage,
     sendMessage
 } from "./chat/messages.js";
 import {
@@ -27,43 +26,12 @@ import {
 } from "./realtime/channels.js";
 import { showPopUp } from "./ui/popUp.js";
 import { message } from "./chat/openChat.js";
-import {
-    handleFriendRequestAction,
-    sendFriendRequest
-} from "./friends/friendActions.js";
-
-
-function bindAddFriendButtons() {
-    const resultsContainer = document.getElementById("search-results");
-
-    if (!resultsContainer) {
-        console.error("search-results not found");
-        return;
-    }
-
-    resultsContainer.addEventListener("click", (event) => {
-        const clickedButton = event.target.closest("button[data-user-id]");
-        if (!clickedButton) return;
-
-        const targetUserUuid = clickedButton.dataset.userId;
-
-
-        sendFriendRequest(targetUserUuid);
-    });
-}
-
-
-
-
-
-
-
-
-
-
-
-
-
+import { 
+bindAddFriendButtons,
+bindFriendRequestButtons,
+bindCurrentFriendButtons,
+bindChatButtons
+} from "./friends/friendButtons.js";
 
 const closeChatBtn = document.getElementById("btn-close-chat");
 
@@ -87,83 +55,10 @@ if (closeChatBtn) {
 
 
 
-function bindFriendRequestButtons() {
-    const requestList = document.getElementById("friend-request-list");
-
-    if (!requestList) {
-        console.error("friend-request-list not found");
-        return;
-    }
-
-    requestList.addEventListener("click", async (event) => {
-        const clickedButton = event.target.closest("button[data-request-id][data-action]");
-        if (!clickedButton) return;
-
-        const requestId = clickedButton.dataset.requestId;
-        const action = clickedButton.dataset.action;
-
-        const targetUserId = clickedButton.dataset.targetUserId || null;
-        const targetUsername = clickedButton.dataset.targetUsername || "";
-
-        await handleFriendRequestAction(action, requestId, targetUserId, targetUsername);
-    });
-}
-
-function bindCurrentFriendButtons() {
-    const currentFriendsList = document.getElementById("current-friends-list");
-
-    if (!currentFriendsList) {
-        console.error("current-friends-list not found");
-        return;
-    }
-
-    currentFriendsList.addEventListener("click", async (event) => {
-        const clickedButton = event.target.closest("button[data-request-id][data-action]");
-        if (!clickedButton) return;
-
-        const requestId = clickedButton.dataset.requestId;
-        const action = clickedButton.dataset.action;
-
-        const targetUserId = clickedButton.dataset.targetUserId || null;
-        const targetUsername = clickedButton.dataset.targetUsername || "";
-
-        await handleFriendRequestAction(action, requestId, targetUserId, targetUsername);
-    });
-}
-
-function bindChatButtons() {
-    const chatList = document.getElementById("chat-list");
-
-    if (!chatList) {
-        console.error("chat-list not found");
-        return;
-    }
-
-    chatList.addEventListener("click", async (event) => {
-        const clickedButton = event.target.closest("button[data-request-id][data-action]");
 
 
-        if (clickedButton) {
-            const requestId = clickedButton.dataset.requestId;
-            const action = clickedButton.dataset.action;
-            const targetUserId = clickedButton.dataset.targetUserId || null;
-            const targetUsername = clickedButton.dataset.targetUsername || "";
 
-            await handleFriendRequestAction(action, requestId, targetUserId, targetUsername);
 
-            return;
-        }
-
-        // open chat if the main button was not clicked so theres 2 way to open it
-        const clickedRow = event.target.closest("li.current-chat");
-
-        if (!clickedRow) {
-            return;
-        }
-
-        await message(clickedRow.dataset.targetUserId, clickedRow.dataset.targetUsername);
-    });
-}
 
 
 // if users clicks the button then send the message
