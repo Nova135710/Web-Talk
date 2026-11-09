@@ -14,10 +14,7 @@ import {
 import {
     backButtonMobile,
     handleDeviceChange,
-    showChatPanel,
-    showChatsMobile,
     showEmptyChatPanel,
-    updateCurrentConversationHeader
 } from "./chat/chatPanel.js";
 import { 
     isUserActive,
@@ -25,12 +22,11 @@ import {
     sendMessage
 } from "./chat/messages.js";
 import {
-    refreshFriendPresence,
     startLiveUpdates,
-    subscribeToMessages,
     subscribeToPresence
 } from "./realtime/channels.js";
 import { showPopUp } from "./ui/popUp.js";
+import { message } from "./chat/openChat.js";
 
 
 function bindAddFriendButtons() {
@@ -244,49 +240,6 @@ async function handleFriendRequestAction(action, requestId, targetUserId = null,
     if (action === "message") {
         message(targetUserId, targetUsername);
     }
-}
-
-
-async function message(targetUserId, targetUsername, updateHistory = true) {
-    const currentNavigationVersion = ++appState.navigationVersion;
-
-    appState.currentChatUuid = targetUserId;
-    appState.currentChatUsername = targetUsername;
-
-    let messageId = [appState.currentUuid, appState.currentChatUuid].sort().join("_");
-    appState.currentConversationUuid = messageId;
-
-    if (updateHistory) {
-        const url = new URL(window.location.href);
-        url.searchParams.set("chat", targetUserId);
-        history.pushState(
-            { chatUserId: targetUserId },
-            "",
-            url
-        );
-    }
-
-    showChatPanel();
-    updateCurrentConversationHeader();
-
-    await subscribeToMessages(appState.currentConversationUuid);
-
-    if (currentNavigationVersion !== appState.navigationVersion) {
-        return;
-    }
-
-    await loadMessage(appState.currentConversationUuid, currentNavigationVersion);
-
-    if (currentNavigationVersion !== appState.navigationVersion) {
-        return;
-    }
-
-    refreshFriendPresence();
-
-    if (appState.isMobile) {
-        showChatsMobile();
-    }
-    return;
 }
 
 function bindFriendRequestButtons() {
