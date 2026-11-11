@@ -4,7 +4,7 @@ import { isUserActive } from "./messages.js";
 import { appState } from "../state/appState.js";
 import { showPopUp } from "../ui/popUp.js";
 
-
+// prepares file upload by adding event listener and safety guards
 export function initializeFileUpload() {
     const fileButton = document.getElementById("btn-message-files");
     const fileInput = document.getElementById("message-files");
