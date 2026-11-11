@@ -30,6 +30,7 @@ export function startLiveUpdates(searchInput) {
 
                 await refreshUsernameDependentViews(changedProfileId, changedUsername);
 
+                // the current active search handle real updated profile of friends
                 const activeSearch = searchInput?.value ?? "";
                 if (getVisibleTabName() === "friends") {
                     const filteredUsers = searchUsers(activeSearch);
@@ -44,6 +45,7 @@ export function startLiveUpdates(searchInput) {
         )
         .subscribe();
 
+    
     appState.friendsChannel = supabaseClient
         .channel("friends-live-updates")
         .on(
@@ -124,10 +126,12 @@ export async function subscribeToPresence() {
     }
 
     const newChannel = supabaseClient
+        // listening to the friend precense
         .channel("presence-lobby")
         .on("presence", { event: "sync" }, () => {
             refreshFriendPresence();
         })
+        // brodcastng my own status
         .subscribe(async (status) => {
             if (status === "SUBSCRIBED") {
                 await appState.presenceChannel.track({
@@ -144,21 +148,26 @@ export async function subscribeToPresence() {
     console.log("subscribe to presence is called");
 }
 
+
+
+// grabs the current visible tab
 function getVisibleTabName() {
     const visibleTab = document.querySelector(".tab-content.is-visible");
     return visibleTab?.dataset.tabContent || "chats";
 }
-
 async function refreshUsernameDependentViews(changedProfileId = null, changedUsername = null) {
+
+    // same safety handguard like spamming chat
     if (appState.isRefreshingUsernameViews) {
         return;
     }
-
     appState.isRefreshingUsernameViews = true;
 
     try {
         const visibleTab = getVisibleTabName();
 
+
+        // load only the specific visble tabs to save 
         if (visibleTab === "chats") {
             await loadFriendRequests();
         }
@@ -168,6 +177,7 @@ async function refreshUsernameDependentViews(changedProfileId = null, changedUse
             await loadFriendRequests();
         }
 
+        // if friend changed Username change it realtime
         if (changedProfileId && changedProfileId === appState.currentChatUuid && changedUsername) {
             appState.currentChatUsername = changedUsername;
             updateCurrentConversationHeader();
@@ -215,7 +225,7 @@ function updateFriendStatus(isOnline) {
         return;
     }
     if (!onlineIcon) {
-        return
+        return;
     }
 
     onlineIcon.style.height = "10px";

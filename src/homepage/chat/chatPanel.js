@@ -95,6 +95,7 @@ export function backButtonMobile() {
 }
 
 
+// function that handles device change everytime eg mobile or desktop mode
 export function handleDeviceChange(event) {
     if (event.matches) {
         // go mobile

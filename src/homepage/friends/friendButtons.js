@@ -4,6 +4,7 @@ import {
     sendFriendRequest
 } from "./friendActions.js";
 
+// adds an event listener when adding a friends in the add friends in friends tab
 export function bindAddFriendButtons() {
     const resultsContainer = document.getElementById("search-results");
 
@@ -13,19 +14,21 @@ export function bindAddFriendButtons() {
     }
 
     resultsContainer.addEventListener("click", (event) => {
+        // grabs the entire button html structure but filters it into the data-user-id for this type of function 
         const clickedButton = event.target.closest("button[data-user-id]");
-        if (!clickedButton) return;
-
+        if (!clickedButton) {
+            return;
+        }
+        
         const targetUserUuid = clickedButton.dataset.userId;
-
 
         sendFriendRequest(targetUserUuid);
     });
 }
 
+// adds the event listener to the friend request list eg add remove and etc
 export function bindFriendRequestButtons() {
     const requestList = document.getElementById("friend-request-list");
-
     if (!requestList) {
         console.error("friend-request-list not found");
         return;
@@ -33,18 +36,27 @@ export function bindFriendRequestButtons() {
 
     requestList.addEventListener("click", async (event) => {
         const clickedButton = event.target.closest("button[data-request-id][data-action]");
-        if (!clickedButton) return;
+        if (!clickedButton)  {
+            return;
+        }
 
+        // gets the id from button value
         const requestId = clickedButton.dataset.requestId;
+
+        // type of action button include
         const action = clickedButton.dataset.action;
 
+        // the user id target and its current username
         const targetUserId = clickedButton.dataset.targetUserId || null;
         const targetUsername = clickedButton.dataset.targetUsername || "";
 
+        // calls the main handle friend request action function
         await handleFriendRequestAction(action, requestId, targetUserId, targetUsername);
     });
 }
 
+// a function that sets event listener to the current friend list and
+// passes a argument based on the current button which request is request like remove friend, chat
 export function bindCurrentFriendButtons() {
     const currentFriendsList = document.getElementById("current-friends-list");
 
@@ -54,8 +66,12 @@ export function bindCurrentFriendButtons() {
     }
 
     currentFriendsList.addEventListener("click", async (event) => {
+
         const clickedButton = event.target.closest("button[data-request-id][data-action]");
-        if (!clickedButton) return;
+
+        if (!clickedButton) {
+            return;
+        }
 
         const requestId = clickedButton.dataset.requestId;
         const action = clickedButton.dataset.action;
@@ -67,6 +83,7 @@ export function bindCurrentFriendButtons() {
     });
 }
 
+// the main chat list of homepage
 export function bindChatButtons() {
     const chatList = document.getElementById("chat-list");
 
@@ -78,7 +95,6 @@ export function bindChatButtons() {
     chatList.addEventListener("click", async (event) => {
         const clickedButton = event.target.closest("button[data-request-id][data-action]");
 
-
         if (clickedButton) {
             const requestId = clickedButton.dataset.requestId;
             const action = clickedButton.dataset.action;
@@ -86,7 +102,6 @@ export function bindChatButtons() {
             const targetUsername = clickedButton.dataset.targetUsername || "";
 
             await handleFriendRequestAction(action, requestId, targetUserId, targetUsername);
-
             return;
         }
 

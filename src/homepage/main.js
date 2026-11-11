@@ -35,20 +35,29 @@ import {
     displaySearchResults
 } from "./ui/friendLists.js";
 
+// close chat element id
 const closeChatBtn = document.getElementById("btn-close-chat");
 
 if (closeChatBtn) {
     closeChatBtn.addEventListener("click", () => {
     
+    // empty chat panel pc version
     showEmptyChatPanel();
 
+    // increments the navigation version
     appState.navigationVersion++;
 
+    // the new url defined as var const
     const url = new URL(window.location.href);
+
+    // modify the url var deletes the entire chat url in window
     url.searchParams.delete("chat");
+
+    // push the actual values as now empty
     history.pushState({}, "", url)
 
     if (appState.isMobile) {
+        // empty chat panel mobile
         backButtonMobile();
     }
 });
@@ -59,14 +68,20 @@ let btnSentMessage = document.getElementById("btn-send-message");
 
 if (btnSentMessage) {
     btnSentMessage.addEventListener("click", () => {
-    sendMessage();
-});
+        // the function that sends to the database the actual message
+        sendMessage();
+    });
 }
 
 window.addEventListener("popstate", async () => {
+    // a const variable acessing the current window url
     const url = new URL(window.location.href);
+
+    // reads the url like homePage.html?chat=abc123 so its chatUserID === abc123
     const chatUserId = url.searchParams.get("chat");
 
+    // if user click back it must be something ?chat=123
+    // if regular like example.com it stops the exectution and stop complety
     if (!chatUserId) {
         appState.navigationVersion++;
         showEmptyChatPanel();
@@ -78,12 +93,25 @@ window.addEventListener("popstate", async () => {
         return;
     }
 
+    // const friend object like {user_id: "", friend_id: ""} and finds
+    // whose ID matches the chat user id from url
     const friend = appState.allChatFriends.find((friendRow) => {
-        const friendId = friendRow.user_id === appState.currentUuid ? friendRow.friend_id : friendRow.user_id;
+        let friendId;
+
+        // is basically a decision handler since my tables uses user_id and friend_id
+        if (friendRow.user_id === appState.currentUuid){
+            // if im the user id, then friend must be friend id
+            friendId = friendRow.friend_id;
+        } else {
+            // if im not user id then friend must be user id
+            friendId = friendRow.user_id;
+        }
+
 
         return friendId === chatUserId;
     });
 
+    // if invalid again close and do nothing
     if (!friend) {
         appState.navigationVersion++;
         showEmptyChatPanel();
@@ -95,9 +123,11 @@ window.addEventListener("popstate", async () => {
         return;
     }
 
+    // reopen the chat from url forward and back without adding another browser history entry
     await message(chatUserId, friend.other_username, false);
 });
 
+// event listener and fires when content of html is completely loaded
 document.addEventListener("DOMContentLoaded", async () => {
 
     // wait tiny bit so browser can finish current chores
@@ -112,30 +142,51 @@ document.addEventListener("DOMContentLoaded", async () => {
         });
     });
 
+    // a variable that store user session if valid
     const session = await checkUserSession(appState, appState.loginPageUrl);
 
+    // run onces a function that handles device change everytime eg mobile or desktop mode
     handleDeviceChange(appState.mediaQuery);
+
+    // acessing the value of appState and set up a watch for change
     appState.mediaQuery.addEventListener("change", handleDeviceChange);
 
+    // if session is valid and then user is currently connected to the network start setup
     if (session && navigator.onLine) {
+
+        // creates the profile row with the active session
         await createProfileRow(session);
-
+        // load the current user profile with the currentUsername and email based on session
         await loadCurrentUserProfile();
-
+        // subccribe to lobby to be online and whose online
         subscribeToPresence();
 
+        // a functions that refresh and load all users and connected friends
         await loadUsers();
 
+        // the friendrequest is loaded
         await loadFriendRequests();
 
 
-        const initialChatUserId = new URL(window.location.href)
-            .searchParams
-            .get("chat");
+
+        // first time check when user like bookmarked a specific chat or use forward and back and etc
+                
+        // a variable storing the id itself like 123 in test?chat=123
+        const initialChatUserId = new URL(window.location.href).searchParams.get("chat");
+
 
         if (initialChatUserId) {
             const friend = appState.allChatFriends.find((friendRow) => {
-                const friend_id = friendRow.user_id === appState.currentUuid ? friendRow.friend_id : friendRow.user_id;
+                let friend_id;
+
+                // is basically a decision handler since my tables uses user_id and friend_id
+                if (friendRow.user_id === appState.currentUuid){
+                    // if im the user id, then friend must be friend id
+                    friend_id = friendRow.friend_id;
+                } else {
+                    // if im not user id then friend must be user id
+                    friend_id = friendRow.user_id;
+                }
 
                 return friend_id === initialChatUserId;
             });
@@ -146,14 +197,18 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
 
 
+        // the event listener for add friends list 
         bindAddFriendButtons();
+        // adds the event listener to the friend request list eg add remove and etc
         bindFriendRequestButtons();
+        // a function that sets event listener to the current friend list and
+        // passes a argument based on the current button which request is request like remove friend, chat
         bindCurrentFriendButtons();
+        // the main chat list of homepage
         bindChatButtons();
     }
 
     const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
-
     const userMessage = document.getElementById("user-message");
 
     // to create a new line when sending message
@@ -167,7 +222,9 @@ document.addEventListener("DOMContentLoaded", async () => {
         });
     }
 
+    // add friend search friend
     const searchInput = document.getElementById("friends-search-input");
+
     if (searchInput) {
         searchInput.addEventListener("input", (event) => {
             const searchTerm = event.target.value;
@@ -176,6 +233,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         });
     }
 
+    // main chat search friend
     const chatSearchInput = document.getElementById("chat-search-input");
     if (chatSearchInput) {
         chatSearchInput.addEventListener("input", (event) => {
@@ -185,10 +243,13 @@ document.addEventListener("DOMContentLoaded", async () => {
         });
     }
 
+    // prepares file upload by adding event listener and safety guards
     initializeFileUpload();
 
+    // starts the live update
     startLiveUpdates(searchInput);
 
+    // throws user back to login page if session is invalid
     supabaseClient.auth.onAuthStateChange((_event, session) => {
         if (!session) {
             window.location.replace(appState.loginPageUrl);
@@ -196,6 +257,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
 });
 
+// clean up realtime upon closing the browser, refresh, or navigation
 window.addEventListener("beforeunload", () => {
     cleanupRealtimeChannels();
 });

@@ -9,6 +9,7 @@ import { appState } from "../state/appState.js";
 import { showPopUp } from "../ui/popUp.js";
 
 
+// sends the friend request
 export async function sendFriendRequest(targetUserUuid) {
     if (!targetUserUuid || targetUserUuid === appState.currentUuid) {
         showPopUp("Invalid friend target.");
@@ -56,6 +57,7 @@ export async function sendFriendRequest(targetUserUuid) {
 }
 
 
+// handles the friend request actions type like cancel, accept decline message and even unfriend
 export async function handleFriendRequestAction(action, requestId, targetUserId = null, targetUsername = "") {
     if (!requestId) {
         showPopUp("Missing request id.");
