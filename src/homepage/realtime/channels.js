@@ -4,7 +4,7 @@ import {
     showEmptyChatPanel,
     updateCurrentConversationHeader
 } from "../chat/chatPanel.js";
-import { loadMessage } from "../chat/messages.js";
+import { loadMessage, appendMessage } from "../chat/messages.js";
 import {
     loadFriendRequests,
     loadUsers,
@@ -85,10 +85,23 @@ export async function subscribeToMessages(conversationUuid) {
                     table: "messages",
                     filter: `conversation_id=eq.${conversationUuid}`
                 },
+                // changes
                 async (payload) => {
                     console.log("Change detected:", payload.eventType);
-                    const currentNavigationVersion = appState.navigationVersion;
-                    await loadMessage(conversationUuid, currentNavigationVersion);
+
+                    // safety
+                    if (conversationUuid !== appState.currentConversationUuid) {
+                        return;
+                    }
+
+                    if (payload.eventType === "INSERT") {
+                        await appendMessage(payload.new);
+                    }
+
+                    if(payload.eventType === "DELETE") {
+                        const deletedElement = document.querySelector(`[data-message-id="${payload.old.id}"]`);
+                        deletedElement?.remove();
+                    }
                 }
             )
             .subscribe();

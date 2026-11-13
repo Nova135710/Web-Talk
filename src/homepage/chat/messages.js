@@ -167,7 +167,163 @@ function scrollMessageContainerToBottom(messageContainer) {
     });
 }
 
-// the one that handles the entire loading of the actual message
+// the function that creates the actual message ui via dom
+async function createMessageElement(msg, messageContainer, signedUrlMap = {}) {
+
+    let signedUrl = signedUrlMap[msg.storage_path] || "";
+
+    // message div
+    const div = document.createElement("div");
+    div.dataset.messageId = msg.id;
+
+    if (msg.sender_id === appState.currentUuid) {
+        addLongPressListener(div);
+    }
+
+    div.classList.add(
+        "d-flex",
+        "flex-column",
+        msg.sender_id === appState.currentUuid
+            ? "align-items-end"
+            : "align-items-start",
+        "mb-3",
+        "msg-container"
+    );
+
+    const timeMessage = document.createElement("p");
+    timeMessage.classList.add("mb-0", "text-nowrap", "time-hover");
+    timeMessage.style.color = "#a6abb1";
+    timeMessage.style.fontSize = "13px";
+    timeMessage.textContent = new Intl.DateTimeFormat(
+        navigator.language || "en-PH",
+        {
+            dateStyle: "medium",
+            timeStyle: "short"
+        }
+    ).format(new Date(msg.created_at));
+
+    switch (msg.type) {
+        case "text": {
+            const message = document.createElement("p");
+
+            message.classList.add(
+                "mb-0",
+                msg.sender_id === appState.currentUuid
+                    ? "bg-primary"
+                    : "some-class",
+                "p-2"
+            );
+
+            message.style.borderRadius = "5px";
+            message.style.whiteSpace = "pre-wrap";
+            message.style.wordBreak = "break-word";
+            message.style.maxWidth = "90%";
+            message.textContent = msg.message;
+
+            if (msg.sender_id !== appState.currentUuid) {
+                message.style.backgroundColor = "#4d4d4d";
+            }
+
+            div.append(timeMessage, message);
+            break;
+        }
+
+        case "image": {
+            const image = document.createElement("img");
+
+            image.src = signedUrl;
+            image.style.width = "250px";
+            image.style.borderRadius = "10px";
+            image.style.cursor = "pointer";
+            image.alt = msg.file_name || "Image";
+
+            image.addEventListener("click", () => {
+                if (signedUrl) {
+                    window.open(signedUrl, "_blank", "noopener,noreferrer");
+                }
+            });
+
+            div.append(timeMessage, image);
+            break;
+        }
+
+        case "file": {
+            const link = document.createElement("p");
+            link.classList.add("mb-0", "bg-primary", "p-2");
+            link.style.borderRadius = "5px";
+
+            const anchor = document.createElement("a");
+            anchor.href = signedUrl || "#";
+            anchor.target = "_blank";
+            anchor.rel = "noopener noreferrer";
+            anchor.style.color = "#DEE3E9";
+            anchor.textContent = msg.file_name || "Download file";
+
+            link.appendChild(anchor);
+            div.append(timeMessage, link);
+            break;
+        }
+
+        case "video": {
+            const video = document.createElement("video");
+            video.controls = true;
+            video.preload = "metadata";
+            video.style.width = "300px";
+            video.style.borderRadius = "10px";
+
+            const source = document.createElement("source");
+            source.src = signedUrl;
+            source.type = msg.mime_type || "video/mp4";
+
+            video.appendChild(source);
+            div.append(timeMessage, video);
+            break;
+        }
+
+        case "audio": {
+            const audio = document.createElement("audio");
+            audio.controls = true;
+            audio.preload = "metadata";
+
+            const source = document.createElement("source");
+            source.src = signedUrl;
+            source.type = msg.mime_type || "audio/mpeg";
+
+            audio.appendChild(source);
+            div.append(timeMessage, audio);
+            break;
+        }
+
+        default: {
+            const message = document.createElement("p");
+            message.textContent = "Unsupported message type";
+            div.append(timeMessage, message);
+        }
+    }
+
+    return div;
+}
+
+// appender of message to actual main container
+export async function appendMessage(msg) {
+    const messageContainer = document.getElementById("message-container");
+
+    if (!messageContainer || !msg) {
+        return;
+    }
+
+    // Prevent duplicate realtime messages
+    if (messageContainer.querySelector(`[data-message-id="${msg.id}"]`)) {
+        return;
+    }
+
+    const messageElement = await createMessageElement(msg, messageContainer);
+
+    messageContainer.appendChild(messageElement);
+    scrollMessageContainerToBottom(messageContainer);
+}
+
+// the one that handles the entire loading of the actual message processes
 export async function loadMessage(expectedConversationUuid = appState.currentConversationUuid, expectedNavigationVersion = appState.navigationVersion) {
 
     if (!expectedConversationUuid) {
@@ -176,7 +332,7 @@ export async function loadMessage(expectedConversationUuid = appState.currentCon
 
     let { data: messages, error } = await supabaseClient
         .from('messages')
-        .select('id, created_at, sender_id, message, type, file_path, file_name, storage_path')
+        .select('id, created_at, sender_id, message, type, file_name, storage_path')
         .eq('conversation_id', expectedConversationUuid)
         .order('created_at', { ascending: true })
 
@@ -187,9 +343,6 @@ export async function loadMessage(expectedConversationUuid = appState.currentCon
         if (expectedConversationUuid !== appState.currentConversationUuid || expectedNavigationVersion !== appState.navigationVersion) {
             return;
         }
-
-        let messageContainer = document.getElementById("message-container");
-        const fragment = document.createDocumentFragment();
 
         const filePaths = messages
             .filter(msg => msg.type !== "text" && msg.storage_path)
@@ -214,149 +367,20 @@ export async function loadMessage(expectedConversationUuid = appState.currentCon
             }
         }
 
-        messages.forEach((msg) => {
+        // the messages container
+        let messageContainer = document.getElementById("message-container");
+        // valuable tool when handling high frequency UI updates
+        const fragment = document.createDocumentFragment();
 
-            const div = document.createElement("div");
-            div.dataset.messageId = msg.id;
+        // changed from foreach to this because createMessageElement is asynchronous for signed url
+        // this must use for of - and - for each
+        for (const msg of messages) {
+            const messageElement = await createMessageElement(msg, messageContainer, signedUrlMap);
 
-            if (msg.sender_id === appState.currentUuid) {
-                addLongPressListener(div);
-            }
+            fragment.appendChild(messageElement);
+        }
 
-            div.classList.add("d-flex", "flex-column", msg.sender_id === appState.currentUuid ? "align-items-end" : "align-items-start", "mb-3", "msg-container");
-
-            const timeMessage = document.createElement("p");
-            timeMessage.classList.add("mb-0", "text-nowrap", "time-hover");
-
-            const userLocale = navigator.language || "en-PH";
-
-            const localTime = new Intl.DateTimeFormat(userLocale, {
-                dateStyle: "medium",
-                timeStyle: "short",
-            }).format(new Date(msg.created_at));
-
-            timeMessage.textContent = localTime;
-            timeMessage.style.color = "#a6abb1";
-            timeMessage.style.fontSize = "13px";
-
-            // added braces so the every element doenst conflict on my switch lol
-            switch (msg.type) {
-                case "text": {
-                    const message = document.createElement("p");
-
-                    message.classList.add("mb-0", msg.sender_id === appState.currentUuid ? "bg-primary" : "some-class", "p-2");
-                    message.style.borderRadius = "5px";
-                    if (msg.sender_id !== appState.currentUuid) {
-                        message.style.backgroundColor = "#4d4d4d";
-                    }
-                    message.style.whiteSpace = "pre-wrap";
-                    message.style.wordBreak = "break-word";
-                    message.style.maxWidth = "90%";
-                    message.textContent = msg.message;
-
-                    div.append(timeMessage, message);
-                    break;
-                }
-                case "image": {
-                    const image = document.createElement("img");
-
-                    const imageUrl = signedUrlMap[msg.storage_path] || ""
-
-                    image.src = imageUrl;
-                    image.style.borderRadius = "10px";
-                    image.loading = "eager";
-                    image.decoding = "async";
-                    image.style.width = "250px";
-                    image.addEventListener("load", () => {
-                        scrollMessageContainerToBottom(messageContainer);
-                    });
-
-                    image.style.cursor = "pointer";
-                    image.title = "Open image in a new tab";
-
-                    image.addEventListener("click", () => {
-                        if (imageUrl) {
-                            window.open(imageUrl, "_blank", "noopener,noreferrer");
-                        }
-                    });
-
-                    div.append(timeMessage, image);
-
-                    break;
-                }
-                case "file": {
-                    const link = document.createElement("p");
-
-                    link.classList.add("mb-0", "bg-primary", "p-2");
-                    link.style.borderRadius = "5px";
-                    link.style.maxWidth = "90%";
-
-                    const anchor = document.createElement("a");
-                    anchor.style.color = "#DEE3E9";
-                    anchor.href = signedUrlMap[msg.storage_path] || "#";
-                    anchor.textContent = msg.file_name;
-                    anchor.target = "_blank";
-                    link.append(anchor);
-
-                    div.append(timeMessage, link);
-                    break;
-                }
-                case "video": {
-                    const video = document.createElement("video");
-
-                    video.style.borderRadius = "10px";
-                    video.style.width = "300px";
-                    video.controls = true;
-                    video.preload = "metadata";
-                    video.addEventListener("loadedmetadata", () => {
-                        scrollMessageContainerToBottom(messageContainer);
-                    });
-
-                    const source = document.createElement("source");
-                    source.src = signedUrlMap[msg.storage_path] || "";
-
-                    // allows any videos to fetch such as .webm video  
-                    source.type = msg.mime_type || "video/mp4";
-
-                    video.append(source);
-                    div.append(timeMessage, video);
-                    break;
-                }
-                case "audio": {
-                    const audio = document.createElement("audio");
-
-                    audio.controls = true;
-                    audio.preload = "metadata";
-                    audio.addEventListener("loadedmetadata", () => {
-                        scrollMessageContainerToBottom(messageContainer);
-                    });
-
-                    const source = document.createElement("source");
-                    source.src = signedUrlMap[msg.storage_path] || "";
-
-                    // allows any videos to fetch such as .ogg/.wav for audio
-                    source.type = msg.mime_type || "audio/mpeg";
-
-                    audio.append(source);
-                    div.append(timeMessage, audio);
-                    break;
-                }
-                default: {
-                    const message = document.createElement("p");
-
-                    message.classList.add("mb-0", "bg-primary", "p-1");
-                    message.style.borderRadius = "5px";
-                    message.style.whiteSpace = "pre-wrap";
-                    message.style.wordBreak = "break-word";
-                    message.style.maxWidth = "90%";
-                    message.textContent = "Error Message";
-
-                    div.append(timeMessage, message);
-                }
-            }
-
-            fragment.appendChild(div);
-        });
+        
         if (expectedConversationUuid !== appState.currentConversationUuid || expectedNavigationVersion !== appState.navigationVersion) {
             return;
         }
