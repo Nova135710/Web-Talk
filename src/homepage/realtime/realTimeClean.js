@@ -1,5 +1,5 @@
 import { supabaseClient } from "../../config/supabaseClient";
-import { appState } from "../appState";
+import { appState } from "../state/appState.js";
 
 export async function cleanupRealtimeChannels() {
     // a flag from appState

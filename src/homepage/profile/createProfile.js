@@ -1,4 +1,4 @@
-import { supabaseClient } from "../../config/supabaseClient";
+import { supabaseClient } from "../../config/supabaseClient.js";
 
 // email that split eg johnDoe@gmail.com is johnDoe default username
 function getUsernameFromEmail(email) {
