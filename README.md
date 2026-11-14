@@ -1,8 +1,5 @@
 <img src="public/images/favicon_io/android-chrome-512x512.png" alt="WebTalk logo" width="96">
 
- [!WARNING]
-> Readme is inaccurate right now to be updated later since the src folder is being modified
-
 # WebTalk 💬
 
 [![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)](https://vitejs.dev)
@@ -19,8 +16,8 @@ Webtalk is a website realtime chat app on web one on one chat with your friends 
 
 | Layer | Technology |
 | --- | --- |
-| Frontend | React, JSX, CSS, JavaScript (ES modules) |
-| Build tool | Vite 8 with React |
+| Frontend | CSS, JavaScript (ES modules) |
+| Build tool | Vite 8 |
 | Backend | Supabase — Auth, Postgres, Realtime, Storage |
 | UI | Bootstrap 5, Bootstrap Icons |
 | Utilities | browser-image-compression |
