@@ -152,23 +152,60 @@ async function DeleteFileFromBucket(storagePath, fallbackFileName) {
     }
 }
 
-// scrolls the message to be at the bottom to view latest 
-function scrollMessageContainerToBottom(messageContainer) {
+// This function waits until all images inside the message container have either loaded or failed to load.
+async function waitForImagesToSettle(messageContainer) {
+
+    // finds all the img elements inside the message container
+    const images = [...messageContainer.querySelectorAll("img")];
+
+    // waits until every promise in the array has resolved
+    await Promise.all(images.map((image) => {
+        if (image.complete) {
+            // return already solved promise because theres is nothing left to wait for
+            return Promise.resolve();
+        }
+
+        // if iimage is not finished loading, create a promise
+        return new Promise((resolve) => {
+            // listen to image load event,
+            // resolve means promise is finished when image load done
+            // once true means its only running once
+            image.addEventListener("load", resolve, { once: true });
+            // same as above but also handles error
+            image.addEventListener("error", resolve, { once: true });
+        });
+    }));
+}
+
+// scrolls the message to be at the bottom to view latest
+async function scrollMessageContainerToBottom(messageContainer) {
     if (!messageContainer) {
         return;
     }
 
-    requestAnimationFrame(() => {
-        messageContainer.scrollTop = messageContainer.scrollHeight;
+    // wait until all images is loaded
+    await waitForImagesToSettle(messageContainer);
 
+    // create promise so we can wait for scroll to finish
+    await new Promise((resolve) => {
+        // schedules a callback before the browser's next screen repaint
+        // gives browser chance to calculate layout changes
         requestAnimationFrame(() => {
+            // setting them equal moves the container to bottom
             messageContainer.scrollTop = messageContainer.scrollHeight;
+
+            // gives another chance to apply layout change
+            requestAnimationFrame(() => {
+                messageContainer.scrollTop = messageContainer.scrollHeight;
+                // resolve the promise to onte that scroll attempt is done
+                resolve();
+            });
         });
     });
 }
 
 // the function that creates the actual message ui via dom
-async function createMessageElement(msg, messageContainer, signedUrlMap = {}) {
+async function createMessageElement(msg, signedUrlMap = {}) {
 
     let signedUrl = signedUrlMap[msg.storage_path] || "";
 
@@ -317,10 +354,10 @@ export async function appendMessage(msg) {
         return;
     }
 
-    const messageElement = await createMessageElement(msg, messageContainer);
+    const messageElement = await createMessageElement(msg);
 
     messageContainer.appendChild(messageElement);
-    scrollMessageContainerToBottom(messageContainer);
+    await scrollMessageContainerToBottom(messageContainer);
 }
 
 // the one that handles the entire loading of the actual message processes
@@ -351,6 +388,7 @@ export async function loadMessage(expectedConversationUuid = appState.currentCon
         let signedUrlMap = {};
 
         if (filePaths.length > 0) {
+            // signed url
             const { data: signedUrls, error: signedError } = await supabaseClient
                 .storage
                 .from('chat_files')
@@ -375,7 +413,7 @@ export async function loadMessage(expectedConversationUuid = appState.currentCon
         // changed from foreach to this because createMessageElement is asynchronous for signed url
         // this must use for of - and - for each
         for (const msg of messages) {
-            const messageElement = await createMessageElement(msg, messageContainer, signedUrlMap);
+            const messageElement = await createMessageElement(msg, signedUrlMap);
 
             fragment.appendChild(messageElement);
         }
@@ -386,7 +424,7 @@ export async function loadMessage(expectedConversationUuid = appState.currentCon
         }
 
         messageContainer.replaceChildren(fragment);
-        scrollMessageContainerToBottom(messageContainer);
+        await scrollMessageContainerToBottom(messageContainer);
     }
 
 }
