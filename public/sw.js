@@ -1,9 +1,18 @@
-const CACHE_NAME = 'webtalk-v8';
+// a service worker
+
+// Caches pages and assets
+// Can allow limited offline loading
+// Updates cached files
+// Intercepts browser requests
+// Helps support PWA behavior
+const CACHE_NAME = 'webtalk-v9';
 const ASSETS = [
   '/',
   '/index.html',
   '/create.html',
   '/homePage.html',
+  '/forgot.html',
+  '/reset.html',
   '/site.webmanifest',
   // '/css/homepage.css',
   // '/css/LoginCreate.css',

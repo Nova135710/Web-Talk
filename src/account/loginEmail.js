@@ -2,7 +2,7 @@ import { supabaseClient } from "../config/supabaseClient.js";
 
 const btnLoginEmail = document.getElementById("btn-login-email");
 
-if(btnLoginEmail) {
+if (btnLoginEmail) {
   btnLoginEmail.addEventListener("click", async (event) => {
 
     // for button tag since its placed inside form tag just to double sure
@@ -23,9 +23,9 @@ if(btnLoginEmail) {
     });
 
     if (error) {
-        alert(error.message);
-        return;
-      }
+      alert(error.message);
+      return;
+    }
 
     if (data.session) {
       window.location.replace("/homePage.html");

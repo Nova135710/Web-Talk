@@ -37,8 +37,10 @@ WebTalk/
 ├─ .gitignore                   # tells git which files and folder to ignore
 
 ├─ create.html                  # signup page
-├─ homePage.html                # the homepage
-├─ index.html                   # the login page
+├─ homePage.html                #  homepage
+├─ index.html                   #  login page
+├─ forgot.html                  # asks user which email wants resetting password
+├─ reset.html                   # reset password page setting a new one
 
 ├─ package-lock.json            # exact dependency tree versions for consisten installs
 ├─ package.json                 # project metadata, scripts and high level dependencies
