@@ -5,7 +5,7 @@
 // Updates cached files
 // Intercepts browser requests
 // Helps support PWA behavior
-const CACHE_NAME = 'webtalk-v9';
+const CACHE_NAME = 'webtalk-v10';
 const ASSETS = [
   '/',
   '/index.html',
