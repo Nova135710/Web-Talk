@@ -74,13 +74,19 @@
         </div>
     </div>
 
+    <script>
+    const passwordInput = document.getElementById("password");
+    const toggleCheckbox = document.getElementById("toggleCheckbox");
+    
+    toggleCheckbox.addEventListener("change", function() {
+        passwordInput.type = this.checked ? "text" : "password";
+    });
+    </script>
     <!-- <script src="./node_modules/bootstrap/dist/js/bootstrap.js"></script> -->
-
     <script type="module" src="./src/account/session.js"></script>
 
     <script type="module" src="./src/analytics/vercel.js"></script>
     <script type="module" src="./src/pwa/pwa.js"></script>
-    <script type="module" src="./src/account/checkBox.js"></script>
 
     <script type="module" src="./src/account/loginEmail.js"></script>
     <script type="module" src="./src/account/loginGoogle.js"></script>

@@ -11,12 +11,13 @@ btnRegister.addEventListener("click", async (event) => {
     event.preventDefault();
 
     // once btn is click grabs the stored values 
-    const email = document.getElementById("email").value.trim();
+    const emailInput = document.getElementById("email");
+    const email = emailInput.value.trim();
     const password = document.getElementById("password").value;
 
     // validation
-    if (!email || !password) {
-        alert("Please enter email and password.");
+    if (!emailInput.checkValidity() || !password) {
+        alert("Please enter a valid email and password.");
         return;
     }
 

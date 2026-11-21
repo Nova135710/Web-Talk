@@ -23,6 +23,7 @@
 
     <div class="parent">
         <div class="content">
+
             <h2><i class="bi bi-shield-lock"></i> <span>New Password</span></h2>
             <p id="reset-status">Checking your reset link...</p>
 
@@ -30,10 +31,16 @@
                 <label for="new-password" class="form-label">New password</label>
                 <input type="password" class="form-control input-field" id="new-password">
             </div>
+            
 
             <div class="mb-3">
                 <label for="confirm-password" class="form-label">Confirm password</label>
                 <input type="password" class="form-control input-field" id="confirm-password">
+            </div>
+
+            <div id="toggle-password-login">
+                <input type="checkbox" class="checkbox" id="toggleCheckbox">
+                <label for="showPassword">Show Both Password</label>
             </div>
 
             <button type="button" class="btn btn-primary btn-submit" id="btn-update-password" disabled>Update password</button>
@@ -42,11 +49,23 @@
         </div>
     </div>
     
-    <!-- <script src="./node_modules/bootstrap/dist/js/bootstrap.js"></script> -->
 
+    <script>
+    const newPasswordInput = document.getElementById("new-password");
+    const confirmPasswordInput = document.getElementById("confirm-password");
+
+    const toggleCheckbox = document.getElementById("toggleCheckbox");
+
+    toggleCheckbox.addEventListener("change", function() {
+        newPasswordInput.type = this.checked ? "text" : "password";
+        confirmPasswordInput.type = this.checked ? "text" : "password";
+    });
+    </script>
+    <!-- <script src="./node_modules/bootstrap/dist/js/bootstrap.js"></script> -->
     <script type="module" src="./src/analytics/vercel.js"></script>
     <script type="module" src="./src/pwa/pwa.js"></script>
 
     <script type="module" src="./src/account/resetPasswordEmail.js"></script>
+    <script type="module" src="./src/homepage/online_status/userStatus.js"></script>
 </body>
 </html>

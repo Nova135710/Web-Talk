@@ -50,12 +50,11 @@ WebTalk/
 
 src/                            
    ├─ account/                  
-   │  ├─ checkBox.js            # Toggle to show and hide password field
-   │  ├─ forgotPasswordEmail.js # (incomplete)
+   │  ├─ forgotPasswordEmail.js # asks user what email needs resetting password and emails them link where to enter their new password
    │  ├─ loginEmail.js          # Login of regular email + password
    │  ├─ loginGoogle.js         # Logins/signups for google
    │  ├─ registerEmail.js       # Registers regular email + password
-   │  ├─ resetPasswordEmail.js  # (incomplete)
+   │  ├─ resetPasswordEmail.js  # checks user link if valid then if user input is valid and both new password and confirmed match update the password and sign out so user manaully re login to re remember the new password
    │  └─ session.js             # Check existing session and go to homepage straight
    ├─ analytics/                
    │  └─ vercel.js              # Vercel analylitcs for data
