@@ -8,11 +8,12 @@ if (btnLoginEmail) {
     // for button tag since its placed inside form tag just to double sure
     event.preventDefault();
 
-    const email = document.getElementById("email").value.trim();
+    const emailInput = document.getElementById("email");
+    const email = emailInput.value.trim();
     const password = document.getElementById("password").value;
 
-    if (!email || !password) {
-      alert("Please enter email and password.");
+    if (!emailInput.checkValidity() || !password) {
+      alert("Please enter a valid email and password.");
       return;
     }
 

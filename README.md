@@ -8,7 +8,6 @@
 
 Webtalk is a website realtime chat app on web one on one chat with your friends that supports file hanlding like images and videos and even files like pdf upload as message and also uses supabase realtime tracking for friends online.
 
-
 > [!WARNING]
 > New account creation is currently disabled in the Supabase project. The app is operating in **sign-in-only mode** for existing users. The registration page and code remain in the repository for later re-enablement.
 
@@ -28,70 +27,67 @@ Webtalk is a website realtime chat app on web one on one chat with your friends 
 WebTalk/
 ├─ css/                         # Styling files
 ├─ dist/                        # Production ready version of the web
-├─ images/                      # favicons and contains metadata of website to be installed and displayed natively
-├─ node_modules/                # external libraries packages and tools
-├─ public/                      # static files like favicons
-├─ src/                         # main code of core functions of website
-├─ supabase/                    # supabase migrations folder and sql commands
-├─ .env.local                   # stores local of supabase db_url and anon key and gemeni api
-├─ .gitignore                   # tells git which files and folder to ignore
-
-├─ create.html                  # signup page
-├─ homePage.html                #  homepage
-├─ index.html                   #  login page
-├─ forgot.html                  # asks user which email wants resetting password
-├─ reset.html                   # reset password page setting a new one
-
-├─ package-lock.json            # exact dependency tree versions for consisten installs
-├─ package.json                 # project metadata, scripts and high level dependencies
-
-├─ vercel.json                  # auto opens in browser upon npm run dev and defines the 3 html for prod build since multi page vite app
-└─ vite.config.js               # cleans the url like /homePage instead of /homePage.html
-
+├─ images/                      # Favicons and contains metadata of website to be installed and displayed natively
+├─ node_modules/                # External libraries packages and tools
+├─ public/                      # Static files like favicons
+├─ src/                         # Main code of core functions of website
+├─ supabase/                    # Supabase migrations folder and sql commands
+├─ .env.local                   # Stores local of supabase db_url and anon key and gemeni api
+├─ .gitignore                   # Tells git which files and folder to ignore
+├─ create.html                  # Signup page
+├─ homePage.html                # Homepage
+├─ index.html                   # Login page
+├─ forgot.html                  # Asks user which email wants resetting password
+├─ reset.html                   # Reset password page setting a new one
+├─ package-lock.json            # Rxact dependency tree versions for consisten installs
+├─ package.json                 # Project metadata, scripts and high level dependencies
+├─ vercel.json                  # Auto opens in browser upon npm run dev and defines the 3 html for prod build since multi page vite app
+└─ vite.config.js               # Cleans the url like /homePage instead of /homePage.html
 src/                            
    ├─ account/                  
-   │  ├─ checkBox.js            #
-   │  ├─ loginEmail.js          #
-   │  ├─ loginGoogle.js         #
-   │  ├─ registerEmail.js       #
-   │  └─ session.js             #
+   │  ├─ forgotPasswordEmail.js # asks user what email needs resetting password and emails them link where to enter their new password
+   │  ├─ loginEmail.js          # Login of regular email + password
+   │  ├─ loginGoogle.js         # Logins/signups for google
+   │  ├─ registerEmail.js       # Registers regular email + password
+   │  ├─ resetPasswordEmail.js  # checks user link if valid then if user input is valid and both new password and confirmed match update the password and sign out so user manaully re login to re remember the new password
+   │  └─ session.js             # Check existing session and go to homepage straight
    ├─ analytics/                
-   │  └─ vercel.js              #
+   │  └─ vercel.js              # Vercel analylitcs for data
    ├─ config/                   
-   │  └─ supabaseClient.js      #
-   ├─ pwa/                      
-   │  └─ pwa.js                 #
+   │  └─ supabaseClient.js      # Initialize the supabase client to send request to db
    └─ homepage/                 
-      ├─ main.js                #
-      ├─ account/               #
-      │  └─ settings.js         #
-      ├─ auth/                  #
-      │  └─ checkSessionHomePage.js #
+      ├─ account/               
+      │  └─ settings.js         # Account details like email and username, support feedback, deactive account, logout 
+      ├─ auth/                  
+      │  └─ checkSessionHomePage.js # checks the session again in homepage for validity and kicks out invalid session to login again
       ├─ chat/                  
-      │  ├─ chatPanel.js        #
-      │  ├─ fileUpload.js       #
-      │  ├─ messages.js         #
-      │  └─ openChat.js         #
+      │  ├─ chatPanel.js        # Panel that controls the visibilty of chat tab like show & hide and even handle device change
+      │  ├─ fileUpload.js       # Handles file upload of users
+      │  ├─ messages.js         # Handles sending messages, displaying message and also checking if user about to receive message is active and long press hold delete message confirmation
+      │  └─ openChat.js         # Opens chat by passing arguments(values) to functions(parameters)
       ├─ friends/               
-      │  ├─ fetchAllUsers.js    #
-      │  ├─ fetchConnectedUsers.js #
-      │  ├─ friendActions.js    #
-      │  ├─ friendButtons.js    #
-      │  └─ friendLoaders.js    #
+      │  ├─ fetchAllUsers.js       # Grabs all users in the db
+      │  ├─ fetchConnectedUsers.js # Grabs all connected users in the db
+      │  ├─ friendActions.js       # actions for friend like send friendrequest handle actions like cancel it, accept it, decline it, unfriend it, even open message or chat with the friend
+      │  ├─ friendButtons.js    # Adds an event listener to friends button and chat buttons
+      │  └─ friendLoaders.js    # Main loader of friends, users and search functions
       ├─ online_status/         
-      │  └─ userStatus.js       #
+      │  └─ userStatus.js       # Check if the current user is online/offline and notify them via showPopUp notif
       ├─ profile/               
-      │  ├─ createProfile.js    #
-      │  └─ loadProfile.js      #
+      │  ├─ createProfile.js    # Creates the profile and adds into db if the user is firstimer
+      │  └─ loadProfile.js      # Loads profile in the settings info
       ├─ realtime/              
-      │  ├─ channels.js         #
-      │  └─ realTimeClean.js    #
+      │  ├─ channels.js         # Main channels hanlding realtime changes
+      │  └─ realTimeClean.js    # Cleanup function to stop receiving realtime changes
       ├─ state/                 
-      │  └─ appState.js         #
+      │  └─ appState.js         # Control and hold the main values of the current user stats
       └─ ui/                    
-         ├─ friendLists.js      #
-         ├─ popUp.js            #
-         └─ tabs.js             #
+         ├─ friendLists.js      # Displays friendList via DOM
+         ├─ popUp.js            # PopUp display with DOM
+         └─ tabs.js             # Switching tab mechanic of homepage
+      ├─ main.js                # Starting commands and runs everything needed to start homepage
+   └─ pwa/
+         └─ pwa.js              # Loads the service worker and allows Progressive Web Apps (PWAs)
 ```
 
 ## Getting started
