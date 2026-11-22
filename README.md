@@ -8,7 +8,6 @@
 
 Webtalk is a website realtime chat app on web one on one chat with your friends that supports file hanlding like images and videos and even files like pdf upload as message and also uses supabase realtime tracking for friends online.
 
-
 > [!WARNING]
 > New account creation is currently disabled in the Supabase project. The app is operating in **sign-in-only mode** for existing users. The registration page and code remain in the repository for later re-enablement.
 
@@ -35,19 +34,15 @@ WebTalk/
 ├─ supabase/                    # Supabase migrations folder and sql commands
 ├─ .env.local                   # Stores local of supabase db_url and anon key and gemeni api
 ├─ .gitignore                   # Tells git which files and folder to ignore
-
 ├─ create.html                  # Signup page
 ├─ homePage.html                # Homepage
 ├─ index.html                   # Login page
 ├─ forgot.html                  # Asks user which email wants resetting password
 ├─ reset.html                   # Reset password page setting a new one
-
 ├─ package-lock.json            # Rxact dependency tree versions for consisten installs
 ├─ package.json                 # Project metadata, scripts and high level dependencies
-
 ├─ vercel.json                  # Auto opens in browser upon npm run dev and defines the 3 html for prod build since multi page vite app
 └─ vite.config.js               # Cleans the url like /homePage instead of /homePage.html
-
 src/                            
    ├─ account/                  
    │  ├─ forgotPasswordEmail.js # asks user what email needs resetting password and emails them link where to enter their new password
