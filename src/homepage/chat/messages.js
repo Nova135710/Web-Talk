@@ -2,6 +2,8 @@ import { supabaseClient } from "../../config/supabaseClient.js";
 import { appState } from "../state/appState.js";
 import { showPopUp } from "../ui/popUp.js";
 
+const messages = [];
+
 // check if the currently chatting user is active if not it acts as safety guard to disable chat or send file on the chat
 export async function isUserActive(userId) {
     const { data: profile, error } = await supabaseClient
@@ -333,7 +335,8 @@ async function createMessageElement(msg, signedUrlMap = {}) {
 
         default: {
             const message = document.createElement("p");
-            message.textContent = "Unsupported message type";
+            message.textContent = "Error or Unsupported message type";
+            message.style.color = "red";
             div.append(timeMessage, message);
         }
     }
@@ -354,10 +357,34 @@ export async function appendMessage(msg) {
         return;
     }
 
-    const messageElement = await createMessageElement(msg);
+    const messageFiles = ["image", "file", "video", "audio"];
 
-    messageContainer.appendChild(messageElement);
-    await scrollMessageContainerToBottom(messageContainer);
+    if (!messageFiles.includes(msg.type)) {
+
+        const messageElement = await createMessageElement(msg);
+        messageContainer.appendChild(messageElement);
+
+        await scrollMessageContainerToBottom(messageContainer);
+    } else {
+        
+        const { data, error } = await supabaseClient
+            .storage
+            .from('chat_files')
+            .createSignedUrl(msg.storage_path, 3600);
+
+        if (error) {
+            console.error(error.message);
+            return;
+        }
+
+        // the file message
+        const fileMessageElement = await createMessageElement(msg, { [msg.storage_path]: data.signedUrl });
+        // appending an new value to the existing container
+        messageContainer.appendChild(fileMessageElement);
+        // scroll to bottom again
+        await scrollMessageContainerToBottom(messageContainer);
+    }
+
 }
 
 // the one that handles the entire loading of the actual message processes

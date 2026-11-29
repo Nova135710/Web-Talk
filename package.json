@@ -1,7 +1,7 @@
 {
   "name": "webtalk",
   "version": "1.0.0",
-  "description": "",
+  "description": "a web messaging app one on one chat with friends",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
