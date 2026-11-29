@@ -39,11 +39,13 @@ updateButton.addEventListener("click", async (event)=> {
 
     if (error) {
         alert(error.message);
+        console.error(error);
         updateButton.disabled = false;
         return;
     }
 
     alert("Password updated successfully.");
+    console.log("user password had been sucessfully updated");
     await supabaseClient.auth.signOut();
     window.location.replace("/index.html");
 });

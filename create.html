@@ -11,6 +11,8 @@
     <link rel="stylesheet" href="./node_modules/bootstrap/dist/css/bootstrap.css">
     <link rel="stylesheet" href="./css/LoginCreate.css">
     <link rel="stylesheet" href="./node_modules/bootstrap-icons/font/bootstrap-icons.css">
+
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
 
 <body>
@@ -44,6 +46,8 @@
                 <input type="checkbox" class="checkbox" id="toggleCheckbox">
                 <label for="showPassword">Show Password</label>
             </div>
+
+            <div class="cf-turnstile mb-3" data-sitekey="0x4AAAAAAGUA0nnz6b7FFvpd"></div>
 
             <button class="btn btn-primary btn-submit" id="btn-register">Create account</button>
 

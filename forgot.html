@@ -11,6 +11,8 @@
     <link rel="stylesheet" href="./node_modules/bootstrap/dist/css/bootstrap.css">
     <link rel="stylesheet" href="./css/LoginCreate.css">
     <link rel="stylesheet" href="./node_modules/bootstrap-icons/font/bootstrap-icons.css">
+
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
 <body> 
     <header>
@@ -32,6 +34,8 @@
                 <label for="reset-email" class="form-label">Email</label>
                 <input type="email" class="form-control input-field" id="reset-email" required>
             </div>
+
+            <div class="cf-turnstile mb-3" data-sitekey="0x4AAAAAAGUA0nnz6b7FFvpd"></div>
 
             <button type="button" class="btn btn-primary btn-submit" id="btn-send-link">Send reset link</button>
 

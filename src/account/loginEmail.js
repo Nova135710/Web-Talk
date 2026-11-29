@@ -17,14 +17,24 @@ if (btnLoginEmail) {
       return;
     }
 
+    // grabs the captcha token from the hidden input that turnstile auto creates in cloudflare
+    const captchaToken = document.querySelector('[name="cf-turnstile-response"]')?.value;
+
+    if (!captchaToken) {
+      alert("Please complete the CAPTCHA verification");
+      return;
+    }
+
     // the supabase api that does the signin email
     const { data, error } = await supabaseClient.auth.signInWithPassword({
       email,
-      password
+      password,
+      options: {captchaToken}
     });
 
     if (error) {
       alert(error.message);
+      turnstile.reset(); // allows user to retry if error
       return;
     }
 
