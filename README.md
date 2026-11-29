@@ -31,7 +31,15 @@ WebTalk/
 ├─ node_modules/                # External libraries packages and tools
 ├─ public/                      # Static files like favicons
 ├─ src/                         # Main code of core functions of website
-├─ supabase/                    # Supabase migrations folder and sql commands
+├─ supabase/                              # Supabase CLI config, schema migrations, and helper SQL scripts
+│  ├─ migrations/                         
+│  │  └─ 20261129072157_remote_schema.sql # Single consolidated schema (tables, indexes, hardened RLS, keepalive, storage bucket & policies)
+│  ├─ scripts/                            # Manual SQL Editor scripts (not auto-run as migrations)
+│  │  ├─ rls_preflight.sql                # Read-only data check before applying RLS hardening
+│  │  ├─ rls_selftest.sql                 # Read-only RLS security test suite (rolls back all test actions)
+│  │  └─ rollback_hardening.sql           # Emergency script to revert hardened RLS policies to baseline
+│  ├─ .gitignore                          # Ignores local Supabase CLI .temp/.branches and env files
+│  └─ config.toml                         # Local Supabase CLI settings (DB, Auth, Storage, Realtime, pg-delta)
 ├─ .env.local                   # Stores local of supabase db_url and anon key and gemeni api
 ├─ .gitignore                   # Tells git which files and folder to ignore
 ├─ create.html                  # Signup page
@@ -41,8 +49,8 @@ WebTalk/
 ├─ reset.html                   # Reset password page setting a new one
 ├─ package-lock.json            # Rxact dependency tree versions for consisten installs
 ├─ package.json                 # Project metadata, scripts and high level dependencies
-├─ vercel.json                  # Auto opens in browser upon npm run dev and defines the 3 html for prod build since multi page vite app
-└─ vite.config.js               # Cleans the url like /homePage instead of /homePage.html
+├─ vercel.json                  # Cleans the url like /homePage instead of /homePage.html
+└─ vite.config.js               # Auto opens in browser upon npm run dev and defines the 3 html for prod build since multi page vite app
 src/                            
    ├─ account/                  
    │  ├─ forgotPasswordEmail.js # asks user what email needs resetting password and emails them link where to enter their new password
@@ -132,16 +140,32 @@ npm run preview
 npm run dev
 ```
 
-## Commands to pull latest database scheme
+## Database workflow (Supabase CLI)
+
+### One-time setup (already committed in `supabase/`)
+
+```bash
+npx supabase login                                    # one-time CLI auth
+npx supabase link --project-ref <your-project-ref>    # link to your Supabase project
 ```
-npx supabase login                                    # one-time auth
-npx supabase init                                      # one-time, creates supabase/ folder
-npx supabase link --project-ref <your-project-ref>     # one-time, connects to your live project
-npx supabase db pull --schema public,storage           # run again anytime you change RLS/schema
 
-npx supabase db dump --linked --schema public -f schema.sql
+### Syncing schema changes
 
-npx supabase db dump --linked --data-only --schema public -f data.sql
+```bash
+# If you changed tables/RLS in the Supabase Dashboard -> pull into a new migration file:
+npx supabase db pull --remote --schema public,storage
 
-npx supabase db dump --linked --role-only -f roles.sql
+# If you wrote a new migration file locally -> push it to Supabase:
+npx supabase db push --remote
+
+# Check that local migrations match remote:
+npx supabase migration list --remote
+npx supabase db diff --remote --schema public,storage
+```
+
+### Rebuilding the database on a new Supabase project
+
+```bash
+npx supabase link --project-ref <new-project-ref>
+npx supabase db push --remote
 ```
