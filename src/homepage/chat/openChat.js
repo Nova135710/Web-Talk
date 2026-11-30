@@ -44,6 +44,13 @@ export async function message(
     showChatPanel();
     updateCurrentConversationHeader();
 
+    // mobile: reveal the chat panel NOW, before the messages load.
+    // while .sidebar-right is display:none the message container has no layout (scrollHeight is 0)
+    // so scrolling to the bottom silently does nothing, and the panel then opens at the top
+    if (appState.isMobile) {
+        showChatsMobile();
+    }
+
     // subcribes to the realtime of the messages table
     await subscribeToMessages(appState.currentConversationUuid);
 
@@ -63,9 +70,5 @@ export async function message(
     // refreshes if friend precense is online
     refreshFriendPresence();
 
-    // mobile ver go back
-    if (appState.isMobile) {
-        showChatsMobile();
-    }
     return;
 }

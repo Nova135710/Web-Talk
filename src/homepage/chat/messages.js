@@ -90,6 +90,14 @@ function addLongPressListener(element) {
         pressTimer = window.setTimeout(async () => {
 
             const messageId = element.dataset.messageId;
+
+            // check FIRST so the user is not asked to confirm something that is not allowed
+            // isUserActive is async so it needs await, and it wants the friend's user id (not the conversation id)
+            if (!(await isUserActive(appState.currentChatUuid))) {
+                showPopUp("Currently message Cannot be deleted, As this user account is inactive");
+                return;
+            }
+
             const confirmDelete = confirm("Delete your selected message?");
 
             if (confirmDelete) {
@@ -179,11 +187,57 @@ async function waitForImagesToSettle(messageContainer) {
     }));
 }
 
+// true = user is reading the latest messages so keep following the bottom
+// false = user scrolled up to read old messages so leave them alone
+let stickToBottom = true;
+let lastScrollTop = 0;
+
+// images, videos and audio change height AFTER they load (a video is ~150px tall until its metadata arrives
+// and then becomes its real size) so the real bottom moves further away after we already scrolled.
+// this keeps the container glued to the bottom while that happens
+function bindStickToBottom(messageContainer) {
+    // only bind once per container
+    if (messageContainer.dataset.stickBound) {
+        return;
+    }
+    messageContainer.dataset.stickBound = "true";
+
+    messageContainer.addEventListener("scroll", () => {
+        const top = messageContainer.scrollTop;
+        const distanceFromBottom = messageContainer.scrollHeight - messageContainer.clientHeight - top;
+
+        if (distanceFromBottom < 100) {
+            // at the bottom again, follow new content
+            stickToBottom = true;
+        } else if (top < lastScrollTop) {
+            // scrollTop went UP so the user scrolled away on purpose, stop following
+            // (content growing below us only makes the distance bigger, scrollTop never goes up so it never lands here)
+            stickToBottom = false;
+        }
+
+        lastScrollTop = top;
+    }, { passive: true });
+
+    const followBottom = () => {
+        if (stickToBottom) {
+            messageContainer.scrollTop = messageContainer.scrollHeight;
+        }
+    };
+
+    // media load events do not bubble but the capture phase (the true) still sees them
+    // so ONE listener covers every image, video and audio, even ones appended later
+    messageContainer.addEventListener("load", followBottom, true);
+    messageContainer.addEventListener("loadedmetadata", followBottom, true);
+}
+
 // scrolls the message to be at the bottom to view latest
 async function scrollMessageContainerToBottom(messageContainer) {
     if (!messageContainer) {
         return;
     }
+
+    bindStickToBottom(messageContainer);
+    stickToBottom = true;
 
     // wait until all images is loaded
     await waitForImagesToSettle(messageContainer);
