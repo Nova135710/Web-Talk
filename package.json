@@ -1,7 +1,7 @@
 {
   "name": "webtalk",
   "version": "1.0.0",
-  "description": "",
+  "description": "a web messaging app one on one chat with friends",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
@@ -10,16 +10,16 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/JobParado/Web-Talk.git"
+    "url": "git+https://github.com/Nova135710/Web-Talk.git"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "module",
   "bugs": {
-    "url": "https://github.com/JobParado/Web-Talk/issues"
+    "url": "https://github.com/Nova135710/Web-Talk/issues"
   },
-  "homepage": "https://github.com/JobParado/Web-Talk#readme",
+  "homepage": "https://github.com/Nova135710/Web-Talk#readme",
   "dependencies": {
     "@google/genai": "^2.31.0",
     "@supabase/supabase-js": "^2.105.3",

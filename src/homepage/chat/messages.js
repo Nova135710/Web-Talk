@@ -2,6 +2,8 @@ import { supabaseClient } from "../../config/supabaseClient.js";
 import { appState } from "../state/appState.js";
 import { showPopUp } from "../ui/popUp.js";
 
+const messages = [];
+
 // check if the currently chatting user is active if not it acts as safety guard to disable chat or send file on the chat
 export async function isUserActive(userId) {
     const { data: profile, error } = await supabaseClient
@@ -88,6 +90,14 @@ function addLongPressListener(element) {
         pressTimer = window.setTimeout(async () => {
 
             const messageId = element.dataset.messageId;
+
+            // check FIRST so the user is not asked to confirm something that is not allowed
+            // isUserActive is async so it needs await, and it wants the friend's user id (not the conversation id)
+            if (!(await isUserActive(appState.currentChatUuid))) {
+                showPopUp("Currently message Cannot be deleted, As this user account is inactive");
+                return;
+            }
+
             const confirmDelete = confirm("Delete your selected message?");
 
             if (confirmDelete) {
@@ -177,11 +187,57 @@ async function waitForImagesToSettle(messageContainer) {
     }));
 }
 
+// true = user is reading the latest messages so keep following the bottom
+// false = user scrolled up to read old messages so leave them alone
+let stickToBottom = true;
+let lastScrollTop = 0;
+
+// images, videos and audio change height AFTER they load (a video is ~150px tall until its metadata arrives
+// and then becomes its real size) so the real bottom moves further away after we already scrolled.
+// this keeps the container glued to the bottom while that happens
+function bindStickToBottom(messageContainer) {
+    // only bind once per container
+    if (messageContainer.dataset.stickBound) {
+        return;
+    }
+    messageContainer.dataset.stickBound = "true";
+
+    messageContainer.addEventListener("scroll", () => {
+        const top = messageContainer.scrollTop;
+        const distanceFromBottom = messageContainer.scrollHeight - messageContainer.clientHeight - top;
+
+        if (distanceFromBottom < 100) {
+            // at the bottom again, follow new content
+            stickToBottom = true;
+        } else if (top < lastScrollTop) {
+            // scrollTop went UP so the user scrolled away on purpose, stop following
+            // (content growing below us only makes the distance bigger, scrollTop never goes up so it never lands here)
+            stickToBottom = false;
+        }
+
+        lastScrollTop = top;
+    }, { passive: true });
+
+    const followBottom = () => {
+        if (stickToBottom) {
+            messageContainer.scrollTop = messageContainer.scrollHeight;
+        }
+    };
+
+    // media load events do not bubble but the capture phase (the true) still sees them
+    // so ONE listener covers every image, video and audio, even ones appended later
+    messageContainer.addEventListener("load", followBottom, true);
+    messageContainer.addEventListener("loadedmetadata", followBottom, true);
+}
+
 // scrolls the message to be at the bottom to view latest
 async function scrollMessageContainerToBottom(messageContainer) {
     if (!messageContainer) {
         return;
     }
+
+    bindStickToBottom(messageContainer);
+    stickToBottom = true;
 
     // wait until all images is loaded
     await waitForImagesToSettle(messageContainer);
@@ -333,7 +389,8 @@ async function createMessageElement(msg, signedUrlMap = {}) {
 
         default: {
             const message = document.createElement("p");
-            message.textContent = "Unsupported message type";
+            message.textContent = "Error or Unsupported message type";
+            message.style.color = "red";
             div.append(timeMessage, message);
         }
     }
@@ -354,10 +411,34 @@ export async function appendMessage(msg) {
         return;
     }
 
-    const messageElement = await createMessageElement(msg);
+    const messageFiles = ["image", "file", "video", "audio"];
 
-    messageContainer.appendChild(messageElement);
-    await scrollMessageContainerToBottom(messageContainer);
+    if (!messageFiles.includes(msg.type)) {
+
+        const messageElement = await createMessageElement(msg);
+        messageContainer.appendChild(messageElement);
+
+        await scrollMessageContainerToBottom(messageContainer);
+    } else {
+        
+        const { data, error } = await supabaseClient
+            .storage
+            .from('chat_files')
+            .createSignedUrl(msg.storage_path, 3600);
+
+        if (error) {
+            console.error(error.message);
+            return;
+        }
+
+        // the file message
+        const fileMessageElement = await createMessageElement(msg, { [msg.storage_path]: data.signedUrl });
+        // appending an new value to the existing container
+        messageContainer.appendChild(fileMessageElement);
+        // scroll to bottom again
+        await scrollMessageContainerToBottom(messageContainer);
+    }
+
 }
 
 // the one that handles the entire loading of the actual message processes

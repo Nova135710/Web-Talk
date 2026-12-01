@@ -4,6 +4,8 @@ import { isUserActive } from "./messages.js";
 import { appState } from "../state/appState.js";
 import { showPopUp } from "../ui/popUp.js";
 
+const fileUploadLimit = 3;
+
 // prepares file upload by adding event listener and safety guards
 export function initializeFileUpload() {
     const fileButton = document.getElementById("btn-message-files");
@@ -26,6 +28,11 @@ export function initializeFileUpload() {
 
     fileInput.addEventListener("change", async function () {
         if (this.files.length === 0) return;
+
+        if (this.files.length > fileUploadLimit) {
+            showPopUp(`You can only upload a maximum of ${fileUploadLimit} files.`);
+            return;
+        }
 
         if (!appState.isFileSentDone) {
             return;

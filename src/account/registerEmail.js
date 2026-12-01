@@ -21,19 +21,28 @@ btnRegister.addEventListener("click", async (event) => {
         return;
     }
 
+    // grabs the captcha token from the hidden input that turnstile auto creates in cloudflare
+    const captchaToken = document.querySelector('[name="cf-turnstile-response"]')?.value;
+
+    if (!captchaToken) {
+      alert("Please complete the CAPTCHA verification");
+      return;
+    }
+
     // creates the user in the supabase auth
     const { data, error } = await supabaseClient.auth.signUp({
         email,
         password,
-
         options: {
-           emailRedirectTo: `${window.location.origin}/index.html`
+           emailRedirectTo: `${window.location.origin}/index.html`,
+           captchaToken
         }
     });
 
     // brach for account created but no sessions or logins yet
     if (error) {
         alert(error.message);
+        turnstile.reset();
         return;
     }
 
