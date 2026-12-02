@@ -3,9 +3,61 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+    <title>Terms</title>
+
+    <link rel="manifest" href="/site.webmanifest">
+    <link rel="icon" type="image/x-icon" href="./images/favicon_io/favicon.ico">
+
+    <link rel="stylesheet" href="./node_modules/bootstrap/dist/css/bootstrap.css">
+    <link rel="stylesheet" href="./css/termsPrivacy.css">
+    <link rel="stylesheet" href="./node_modules/bootstrap-icons/font/bootstrap-icons.css">
 </head>
 <body>
+     <header>
+        <h2>
+            <span>WebTalk</span>
+            <i class="bi bi-chat-dots-fill"></i>
+        </h2>
+        <p>Connect and chat with friends</p>
+    </header>
     
+    <div class="parent">
+        <div class="content">
+            <h2>
+                <i class="bi bi-shield-lock"></i>
+                <span>Terms</span>
+            </h2>
+            <p>Last updated: 12/2/2026</p>
+
+            <ol>
+                <li><strong>Acceptance:</strong> By using WebTalk you agree to these terms.</li>
+                <li><strong>Accounts:</strong> You must give accurate information and keep your password secure.</li>
+                <li><strong>Acceptable use:</strong> No harassment, illegal content, spam, malware, or sharing others' private information.</li>
+                <li><strong>Your content:</strong> You own what you send. You allow us to store and deliver it so the service works, and you're responsible for it.</li>
+                <li><strong>Our right to act:</strong> We may remove content or deactivate accounts that break these rules.</li>
+                <li><strong>No guarantees:</strong> The service is provided 'as is'. It's a learning project and may change or stop.</li>
+                <li><strong>Liability:</strong> To the extent allowed by law, we aren't liable for losses from using the service.</li>
+                <li><strong>Changes, contact and governing law:</strong> Effective 12/2/2026. For questions, contact [jobparado13@gmail.com]. Governed by the laws of [Philippines].</li>
+                <li><strong>Nova (AI assistant):</strong> Nova is powered by a third-party AI service and can be wrong or inappropriate. Don't rely on it for medical, legal, financial or safety decisions. You are responsible for what you ask it and for how you use its answers. Don't send it information you wouldn't want a third party to see. Nova is not available to users in the European Economic Area, the United Kingdom or Switzerland." (Google's terms allow only paid services for users in those regions.)</li>
+            </ol>
+
+            <hr>
+
+            <div>
+                <p>Already have an account? <a href="/index.html" class="anchor-link">Log in</a></p>
+                <p>New to WebTalk? <a href="/create.html" class="anchor-link">Create an account</a></p>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- <script src="./node_modules/bootstrap/dist/js/bootstrap.js"></script> -->
+
+    <script type="module" src="./src/analytics/vercel.js"></script>
+    <script type="module" src="./src/pwa/pwa.js"></script>
+
+    <script type="module" src="./src/account/loginEmail.js"></script>
+    <script type="module" src="./src/account/loginGoogle.js"></script>
+    <script type="module" src="./src/homepage/online_status/userStatus.js"></script>
 </body>
 </html>

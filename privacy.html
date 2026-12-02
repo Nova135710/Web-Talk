@@ -3,9 +3,62 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+    <title>Privacy policy</title>
+
+    <link rel="manifest" href="/site.webmanifest">
+    <link rel="icon" type="image/x-icon" href="./images/favicon_io/favicon.ico">
+
+    <link rel="stylesheet" href="./node_modules/bootstrap/dist/css/bootstrap.css">
+    <link rel="stylesheet" href="./css/termsPrivacy.css">
+    <link rel="stylesheet" href="./node_modules/bootstrap-icons/font/bootstrap-icons.css">
 </head>
 <body>
+     <header>
+        <h2>
+            <span>WebTalk</span>
+            <i class="bi bi-chat-dots-fill"></i>
+        </h2>
+        <p>Connect and chat with friends</p>
+    </header>
     
+    <div class="parent">
+        <div class="content">
+            <h2>
+                <i class="bi bi-shield-lock"></i>
+                <span>Privacy policy</span>
+            </h2>
+            <p>Last updated: 12/2/2026</p>
+
+            <ol>
+                <li><strong>About:</strong> WebTalk is a chat app built as a learning project. This page explains what information it collects and why.</li>
+                <li><strong>What we collect:</strong> Account details (such as email and username), profile information, the messages and files you send, and basic activity like whether you're online. If you deactivate your account, we also keep your email and the reason you submit.</li>
+                <li><strong>How we use it:</strong> To create your account, deliver messages and files to the people you chat with, show online status, and keep the service secure.</li>
+                <li><strong>Providers:</strong> Data is stored and processed by services we use: Supabase (database, file storage and sign-in), Vercel (hosting and basic page-view analytics), Google (Sign in with Google) and Cloudflare (Turnstile, which helps block bots on sign-in and sign-up). We don't sell your information.</li>
+                <li><strong>Who can see it:</strong> Messages and files are visible to you and the people you send them to. They are not end-to-end encrypted, and the site owner may be able to access stored data for maintenance.</li>
+                <li><strong>Retention and deletion:</strong> We keep your data while your account exists. You can delete messages you sent, and deleting a message also deletes its attached file. If you deactivate your account, you can no longer sign in and you no longer appear in user search. Your profile and messages stay stored, and your friends can no longer send you messages or files. An account can only be reactivated by emailing us. To request full deletion of your data, email us at the address below.</li>
+                <li><strong>Cookies and storage:</strong> We use browser storage to keep you signed in, and a cached copy of the app so it loads faster and can show an offline page. Cloudflare Turnstile may use browser signals to tell people from bots.</li>
+                <li><strong>Your rights:</strong> You can ask to access, correct or delete your data by emailing [jobparado13@gmail.com].</li>
+                <li><strong>Age:</strong> Not intended for users under [18].</li>
+                <li><strong>Changes and contact:</strong> We may update this policy. The date above shows the latest version.</li>
+            </ol>
+
+            <hr>
+            
+            <div>
+                <p>Already have an account? <a href="/index.html" class="anchor-link">Log in</a></p>
+                <p>New to WebTalk? <a href="/create.html" class="anchor-link">Create an account</a></p>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- <script src="./node_modules/bootstrap/dist/js/bootstrap.js"></script> -->
+
+    <script type="module" src="./src/analytics/vercel.js"></script>
+    <script type="module" src="./src/pwa/pwa.js"></script>
+
+    <script type="module" src="./src/account/loginEmail.js"></script>
+    <script type="module" src="./src/account/loginGoogle.js"></script>
+    <script type="module" src="./src/homepage/online_status/userStatus.js"></script>
 </body>
 </html>

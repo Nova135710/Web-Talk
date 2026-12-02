@@ -33,4 +33,7 @@ export const appState = {
     // prevents sending multiple messages and files at the same time where the current request is not yet done
     isMessageSentDone: true,
     isFileSentDone: true,
+
+    // User preference to disable AI to appear on main chat
+    isNovaDisabled: false,
 }

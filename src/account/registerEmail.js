@@ -13,7 +13,7 @@ btnRegister.addEventListener("click", async (event) => {
     event.preventDefault();
 
     if (checkBoxPrivacyPolicy && !checkBoxPrivacyPolicy.checked) {
-        alert("Please agree to the Privacy Policy before registering");
+        alert("Please agree to the Privacy Policy before creating account");
         return;
     }
     

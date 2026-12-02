@@ -7,6 +7,24 @@ import { loadCurrentUserProfile } from "../profile/loadProfile.js";
 // a username variable holder to prent multiple username update
 let isUpdatingUsername = false;
 
+// the toggle element and the saved prerference on localStorage
+const novaToggle = document.getElementById("disableNova");
+const savedSetting = localStorage.getItem('novaDisabled');
+
+// sets a value in appState to decide
+appState.isNovaDisabled = savedSetting === "true";
+
+if (novaToggle) {
+    // changed the state of toggle based on the current preference
+    novaToggle.checked = appState.isNovaDisabled;
+
+    novaToggle.addEventListener("change", (event) => {
+        // sets appState and localStorage value once its checked based on the current event
+        appState.isNovaDisabled = event.currentTarget.checked;
+        localStorage.setItem("novaDisabled", String(appState.isNovaDisabled));
+    });
+}
+
 // contact settings
 const contactBtn = document.getElementById("btn-contact-support");
 
@@ -120,7 +138,7 @@ if (deletetBtn) {
 
         logOut();
         console.log("account deactivated");
-        alert("Submitted, Account is now Deactivated\n\nEmail: jobparado06@gmail.com with the subject Account Reactivation Webtalk for account to be active again");
+        alert("Submitted, Account is now Deactivated\n\nEmail: jobparado13@gmail.com with the subject Account Reactivation Webtalk for account to be active again");
     });
 };
 

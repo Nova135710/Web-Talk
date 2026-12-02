@@ -128,6 +128,17 @@ hr {
     padding: 15px;
 }
 
+.form-field {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.form-field label {
+    display: inline;
+    margin: 0;
+}
+
 @media (max-width: 1725px) {
     .tap-to-open-chat {
         display: none;
