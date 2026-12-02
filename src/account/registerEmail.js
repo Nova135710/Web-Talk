@@ -4,11 +4,20 @@ import { supabaseClient } from "../config/supabaseClient.js";
 // uses DOM and gets the creates a const variable of btn-register button
 const btnRegister = document.getElementById("btn-register");
 
+const checkBoxPrivacyPolicy = document.getElementById("togglePrivacyPolicy");
+
 // an event listener if button is clicked with async function means the function can pause at await
 btnRegister.addEventListener("click", async (event) => {
 
     // for button tag since its placed inside form tag just to double sure
     event.preventDefault();
+
+    if (checkBoxPrivacyPolicy && !checkBoxPrivacyPolicy.checked) {
+        alert("Please agree to the Privacy Policy before registering");
+        return;
+    }
+    
+
 
     // once btn is click grabs the stored values 
     const emailInput = document.getElementById("email");

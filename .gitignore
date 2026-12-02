@@ -7,3 +7,6 @@ supabase/.temp/
 
 z_myFolder
 test.html
+
+# Vitest reports and artifacts
+.vitest/
