@@ -108,8 +108,23 @@ export function bindChatButtons() {
         // open chat if the main button was not clicked so theres 2 way to open it
         const clickedRow = event.target.closest("li.current-chat");
 
-        if (!clickedRow) {
+        // disables and disconenct talkie to friends button chat
+        if (!clickedRow || clickedRow.id === "talkie-chat-item") {
             return;
+        }
+
+        // re enable the temporary hidden html after ai assistant chat
+        let onlineStatusRemove = document.getElementById("friend-container");
+        let btnMessageFile = document.getElementById("btn-message-files");
+        let messageFile = document.getElementById("message-files");
+
+        if (onlineStatusRemove && onlineStatusRemove.style.display === "none" &&
+            btnMessageFile && btnMessageFile.style.display === "none" &&
+            messageFile && messageFile.style.display === "none") {
+
+            onlineStatusRemove.style.display = "";
+            btnMessageFile.style.display = "";
+            messageFile.style.display = "";
         }
 
         await message(clickedRow.dataset.targetUserId, clickedRow.dataset.targetUsername);

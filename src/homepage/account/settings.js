@@ -3,25 +3,74 @@ import { appState } from "../state/appState.js";
 import { showPopUp } from "../ui/popUp.js";
 import { cleanupRealtimeChannels } from "../realtime/realTimeClean.js";
 import { loadCurrentUserProfile } from "../profile/loadProfile.js";
+import { displayTalkie, hideTalkie } from "../ui/friendLists.js";
+import {
+    backButtonMobile,
+    showEmptyChatPanel,
+} from "../chat/chatPanel.js";
 
 // a username variable holder to prent multiple username update
 let isUpdatingUsername = false;
 
 // the toggle element and the saved prerference on localStorage
-const novaToggle = document.getElementById("disableNova");
+const talkieToggle = document.getElementById("disableNova");
 const savedSetting = localStorage.getItem('novaDisabled');
 
 // sets a value in appState to decide
-appState.isNovaDisabled = savedSetting === "true";
+appState.isTalkieDisabled = savedSetting === "true";
 
-if (novaToggle) {
+if (talkieToggle) {
     // changed the state of toggle based on the current preference
-    novaToggle.checked = appState.isNovaDisabled;
+    talkieToggle.checked = appState.isTalkieDisabled;
 
-    novaToggle.addEventListener("change", (event) => {
+    talkieToggle.addEventListener("change", (event) => {
         // sets appState and localStorage value once its checked based on the current event
-        appState.isNovaDisabled = event.currentTarget.checked;
-        localStorage.setItem("novaDisabled", String(appState.isNovaDisabled));
+        appState.isTalkieDisabled = event.currentTarget.checked;
+        localStorage.setItem("novaDisabled", String(appState.isTalkieDisabled));
+
+        if (appState.isTalkieDisabled === false) {
+            displayTalkie();
+        } else if (appState.isTalkieDisabled === true) {
+            hideTalkie();
+            if (appState.currentConversationUuid === "talkie-ai-assistant") {
+                showPopUp("Talkie AI is disabled, closing chat now...");
+                // empty chat panel pc version
+                showEmptyChatPanel();
+
+                // the html elements not used in the ai assistant chat
+                let onlineStatusRemove = document.getElementById("friend-container");
+                let btnMessageFile = document.getElementById("btn-message-files");
+                let messageFile = document.getElementById("message-files");
+
+                if (onlineStatusRemove && onlineStatusRemove.style.display === "none" &&
+                    btnMessageFile && btnMessageFile.style.display === "none" &&
+                    messageFile && messageFile.style.display === "none") {
+
+                    onlineStatusRemove.style.display = "";
+                    btnMessageFile.style.display = "";
+                    messageFile.style.display = "";
+                }
+
+
+
+                // increments the navigation version
+                appState.navigationVersion++;
+
+                // the new url defined as var const
+                const url = new URL(window.location.href);
+
+                // modify the url var deletes the entire chat url in window
+                url.searchParams.delete("chat");
+
+                // push the actual values as now empty
+                history.pushState({}, "", url)
+
+                if (appState.isMobile) {
+                    // empty chat panel mobile
+                    backButtonMobile();
+                }
+            }
+        }
     });
 }
 

@@ -15,7 +15,7 @@ import {
     handleDeviceChange,
     showEmptyChatPanel,
 } from "./chat/chatPanel.js";
-import { 
+import {
     sendMessage
 } from "./chat/messages.js";
 import {
@@ -23,44 +23,61 @@ import {
     subscribeToPresence
 } from "./realtime/channels.js";
 import { message } from "./chat/openChat.js";
-import { 
-bindAddFriendButtons,
-bindFriendRequestButtons,
-bindCurrentFriendButtons,
-bindChatButtons
+import {
+    bindAddFriendButtons,
+    bindFriendRequestButtons,
+    bindCurrentFriendButtons,
+    bindChatButtons
 } from "./friends/friendButtons.js";
 import { initializeFileUpload } from "./chat/fileUpload.js";
 import {
     displayChatFriends,
     displaySearchResults
 } from "./ui/friendLists.js";
+import { openTalkieChat } from "./talkie/openTalkieChat.js";
 
 // close chat element id
 const closeChatBtn = document.getElementById("btn-close-chat");
 
 if (closeChatBtn) {
     closeChatBtn.addEventListener("click", () => {
-    
-    // empty chat panel pc version
-    showEmptyChatPanel();
 
-    // increments the navigation version
-    appState.navigationVersion++;
+        // empty chat panel pc version
+        showEmptyChatPanel();
 
-    // the new url defined as var const
-    const url = new URL(window.location.href);
+        // the html elements not used in the ai assistant chat
+        let onlineStatusRemove = document.getElementById("online-icon");
+        let btnMessageFile = document.getElementById("btn-message-files");
+        let messageFile = document.getElementById("message-files");
 
-    // modify the url var deletes the entire chat url in window
-    url.searchParams.delete("chat");
+        if (onlineStatusRemove && onlineStatusRemove.style.display === "none" &&
+            btnMessageFile && btnMessageFile.style.display === "none" &&
+            messageFile && messageFile.style.display === "none") {
 
-    // push the actual values as now empty
-    history.pushState({}, "", url)
+            onlineStatusRemove.style.display = "";
+            btnMessageFile.style.display = "";
+            messageFile.style.display = "";
+        }
 
-    if (appState.isMobile) {
-        // empty chat panel mobile
-        backButtonMobile();
-    }
-});
+
+
+        // increments the navigation version
+        appState.navigationVersion++;
+
+        // the new url defined as var const
+        const url = new URL(window.location.href);
+
+        // modify the url var deletes the entire chat url in window
+        url.searchParams.delete("chat");
+
+        // push the actual values as now empty
+        history.pushState({}, "", url)
+
+        if (appState.isMobile) {
+            // empty chat panel mobile
+            backButtonMobile();
+        }
+    });
 }
 
 // if users clicks the button then send the message
@@ -93,13 +110,28 @@ window.addEventListener("popstate", async () => {
         return;
     }
 
+    if (chatUserId === "talkie-ai-assistant") {
+        if (!appState.isTalkieDisabled) {
+            openTalkieChat(false);
+        } else {
+            appState.navigationVersion++;
+            showEmptyChatPanel();
+            if (appState.isMobile) backButtonMobile();
+
+            // Clear ?chat=talkie-ai-assistant from the URL bar
+            url.searchParams.delete("chat");
+            window.history.replaceState({}, "", url);
+        }
+        return;
+    }
+
     // const friend object like {user_id: "", friend_id: ""} and finds
     // whose ID matches the chat user id from url
     const friend = appState.allChatFriends.find((friendRow) => {
         let friendId;
 
         // is basically a decision handler since my tables uses user_id and friend_id
-        if (friendRow.user_id === appState.currentUuid){
+        if (friendRow.user_id === appState.currentUuid) {
             // if im the user id, then friend must be friend id
             friendId = friendRow.friend_id;
         } else {
@@ -170,30 +202,40 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
         // first time check when user like bookmarked a specific chat or use forward and back and etc
-                
+
         // a variable storing the id itself like 123 in test?chat=123
         const initialChatUserId = new URL(window.location.href).searchParams.get("chat");
 
 
         if (initialChatUserId) {
-            const friend = appState.allChatFriends.find((friendRow) => {
-                let friend_id;
-
-                // is basically a decision handler since my tables uses user_id and friend_id
-                if (friendRow.user_id === appState.currentUuid){
-                    // if im the user id, then friend must be friend id
-                    friend_id = friendRow.friend_id;
+            if (initialChatUserId === "talkie-ai-assistant") {
+                if (!appState.isTalkieDisabled) {
+                    openTalkieChat(false);
                 } else {
-                    // if im not user id then friend must be user id
-                    friend_id = friendRow.user_id;
+                    const cleanUrl = new URL(window.location.href);
+                    cleanUrl.searchParams.delete("chat");
+                    history.replaceState({}, "", cleanUrl);
                 }
+            } else if (initialChatUserId) {
+                const friend = appState.allChatFriends.find((friendRow) => {
+                    let friend_id;
 
-                return friend_id === initialChatUserId;
-            });
+                    // is basically a decision handler since my tables uses user_id and friend_id
+                    if (friendRow.user_id === appState.currentUuid) {
+                        // if im the user id, then friend must be friend id
+                        friend_id = friendRow.friend_id;
+                    } else {
+                        // if im not user id then friend must be user id
+                        friend_id = friendRow.user_id;
+                    }
 
-            if (friend) {
-                await message(initialChatUserId, friend.other_username, false);
-            };
+                    return friend_id === initialChatUserId;
+                });
+
+                if (friend) {
+                    await message(initialChatUserId, friend.other_username, false);
+                };
+            }
         }
 
 

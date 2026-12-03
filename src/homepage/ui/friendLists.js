@@ -1,3 +1,5 @@
+import { appState } from "../state/appState";
+
 // Current main friends available list Main homepage Chat
 export function displayChatFriends(acceptedFriends, currentUuid) {
 	const chatList = document.getElementById("chat-list");
@@ -14,65 +16,120 @@ export function displayChatFriends(acceptedFriends, currentUuid) {
 		emptyItem.className = "list-group-item d-flex justify-content-between align-items-center";
 		emptyItem.textContent = "No Chats Yet...";
 		chatList.appendChild(emptyItem);
-		return;
+	} else {
+		acceptedFriends.forEach((friendRow) => {
+			const listItem = document.createElement("li");
+			listItem.className = "list-group-item d-flex justify-content-between align-items-center current-chat";
+
+			const otherUsername = friendRow.user_id === currentUuid ? friendRow.receiver_username : friendRow.sender_username;
+
+			const infoWrapper = document.createElement("div");
+			infoWrapper.className = "d-flex align-items-center gap-2";
+
+			const friendWrapper = document.createElement("div");
+			friendWrapper.style.display = "flex";
+			friendWrapper.style.flexDirection = "column";
+
+			const tapToOpenChat = document.createElement("span");
+			tapToOpenChat.textContent = "Tap to open chat";
+			tapToOpenChat.className = "tap-to-open-chat";
+
+			const friendIcon = document.createElement("div");
+			friendIcon.classList.add("friend-icon", "no-type-cursor");
+
+			// safety check especially if user had a string name "" it would crash
+			friendIcon.textContent = (otherUsername && otherUsername.length > 0) ? otherUsername[0].toUpperCase() : "?";
+
+			const usernameText = document.createElement("span");
+			usernameText.className = "current-chat-friends";
+			usernameText.textContent = otherUsername;
+
+			friendWrapper.appendChild(usernameText);
+			friendWrapper.appendChild(tapToOpenChat);
+
+			infoWrapper.appendChild(friendIcon);
+			infoWrapper.appendChild(friendWrapper);
+
+			const targetUserUuid = friendRow.user_id === currentUuid ? friendRow.friend_id : friendRow.user_id;
+
+			// added dataset value to the list so its interactable
+			listItem.dataset.targetUserId = targetUserUuid;
+			listItem.dataset.targetUsername = otherUsername;
+
+			const messageButton = document.createElement("button");
+			messageButton.type = "button";
+			messageButton.className = "btn btn-primary btn-sm";
+			messageButton.textContent = "Message";
+			messageButton.dataset.action = "message";
+			messageButton.dataset.requestId = friendRow.id;
+
+
+			messageButton.dataset.targetUserId = targetUserUuid;
+			messageButton.dataset.targetUsername = otherUsername;
+
+			listItem.appendChild(infoWrapper);
+			listItem.appendChild(messageButton);
+			chatList.appendChild(listItem);
+		});
 	}
+	
+	if (appState.isTalkieDisabled === false) {
+		displayTalkie();
+	}
+}
 
-	acceptedFriends.forEach((friendRow) => {
-		const listItem = document.createElement("li");
-		listItem.className = "list-group-item d-flex justify-content-between align-items-center current-chat";
+export function displayTalkie() {
+	const chatList = document.getElementById("chat-list");
 
-		const otherUsername = friendRow.user_id === currentUuid
-			? friendRow.receiver_username
-			: friendRow.sender_username;
+	const listItem = document.createElement("li");
+	listItem.id = "talkie-chat-item";
+	listItem.className = "list-group-item d-flex justify-content-between align-items-center current-chat";
 
-		const infoWrapper = document.createElement("div");
-		infoWrapper.className = "d-flex align-items-center gap-2";
+	const infoWrapper = document.createElement("div");
+	infoWrapper.className = "d-flex align-items-center gap-2";
 
-		const friendWrapper = document.createElement("div");
-		friendWrapper.style.display = "flex";
-		friendWrapper.style.flexDirection = "column";
+	const friendWrapper = document.createElement("div");
+	friendWrapper.style.display = "flex";
+	friendWrapper.style.flexDirection = "column";
 
-		const tapToOpenChat = document.createElement("span");
-		tapToOpenChat.textContent = "Tap to open chat";
-		tapToOpenChat.className = "tap-to-open-chat";
+	const tapToOpenChat = document.createElement("span");
+	tapToOpenChat.textContent = "Tap to open chat";
+	tapToOpenChat.className = "tap-to-open-chat";
 
-		const friendIcon = document.createElement("div");
-		friendIcon.classList.add("friend-icon","no-type-cursor") ;
+	const friendIcon = document.createElement("div");
+	friendIcon.classList.add("friend-icon", "no-type-cursor");
 
-		// safety check especially if user had a string name "" it would crash
-		friendIcon.textContent = (otherUsername && otherUsername.length > 0) ? otherUsername[0].toUpperCase() : "?";
+	const robotIcon = document.createElement("i");
+	robotIcon.className = "bi bi-robot";
+	friendIcon.appendChild(robotIcon);
 
-		const usernameText = document.createElement("span");
-		usernameText.className = "current-chat-friends";
-		usernameText.textContent = otherUsername;
+	const usernameText = document.createElement("span");
+	usernameText.className = "current-chat-friends";
+	usernameText.textContent = "Talkie (AI Assistant)";
 
-		friendWrapper.appendChild(usernameText);
-		friendWrapper.appendChild(tapToOpenChat);
+	friendWrapper.appendChild(usernameText);
+	friendWrapper.appendChild(tapToOpenChat);
 
-		infoWrapper.appendChild(friendIcon);
-		infoWrapper.appendChild(friendWrapper);
+	infoWrapper.appendChild(friendIcon);
+	infoWrapper.appendChild(friendWrapper);
 
-		const targetUserUuid = friendRow.user_id === currentUuid ? friendRow.friend_id : friendRow.user_id;
 
-		// added dataset value to the list so its interactable
-		listItem.dataset.targetUserId = targetUserUuid;
-		listItem.dataset.targetUsername = otherUsername;
+	const messageButton = document.createElement("button");
+	messageButton.type = "button";
+	messageButton.className = "btn btn-primary btn-sm";
+	messageButton.textContent = "Message";
 
-		const messageButton = document.createElement("button");
-		messageButton.type = "button";
-		messageButton.className = "btn btn-primary btn-sm";
-		messageButton.textContent = "Message";
-		messageButton.dataset.action = "message";
-		messageButton.dataset.requestId = friendRow.id;
+	listItem.appendChild(infoWrapper);
+	listItem.appendChild(messageButton);
+	chatList.appendChild(listItem);
+}
 
-		
-		messageButton.dataset.targetUserId = targetUserUuid;
-		messageButton.dataset.targetUsername = otherUsername;
+export function hideTalkie() {
+	const talkie = document.getElementById("talkie-chat-item");
 
-		listItem.appendChild(infoWrapper);
-		listItem.appendChild(messageButton);
-		chatList.appendChild(listItem);
-	});
+	if (talkie) {
+		talkie.remove();
+	}
 }
 
 // Current Friends
@@ -103,14 +160,14 @@ export function displayCurrentFriends(acceptedFriends, currentUuid) {
 			: friendRow.sender_username;
 
 		const container = document.createElement("div");
-		container.className = "d-flex align-items-center gap-2"; 
+		container.className = "d-flex align-items-center gap-2";
 
 		const profileDiv = document.createElement("div");
 		profileDiv.className = "current-friend";
 
 		const friendListIcon = document.createElement("li");
 		friendListIcon.className = "bi bi-person-fill";
-		
+
 		profileDiv.appendChild(friendListIcon);
 
 		const usernameText = document.createElement("span");

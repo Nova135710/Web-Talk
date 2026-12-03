@@ -35,5 +35,5 @@ export const appState = {
     isFileSentDone: true,
 
     // User preference to disable AI to appear on main chat
-    isNovaDisabled: false,
+    isTalkieDisabled: false,
 }

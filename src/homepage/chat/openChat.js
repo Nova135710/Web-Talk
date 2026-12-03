@@ -18,6 +18,11 @@ export async function message(
     // just default if not provided
     updateHistory = true)
 {
+    // redisplay the temporary hidden html tags to the regular chats
+    for (const id of ["friend-container", "btn-message-files", "message-files"]) {
+        const element = document.getElementById(id);
+        if (element) element.style.display = "";
+    }
 
     // stores a local navigation version if different with current dont load new message
     const currentNavigationVersion = ++appState.navigationVersion;
