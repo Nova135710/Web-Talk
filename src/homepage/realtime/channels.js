@@ -167,6 +167,15 @@ export async function subscribeToTalkieRealtime(conversationUuid) {
                     if (payload.eventType === "INSERT") {
                         appendTalkieMessage(payload.new);
                         toggleResetBtn(false);
+
+                        if (payload.new.role === "user") {
+                            const messageInput = document.getElementById("user-message");
+
+                            // Clear the submitted draft after the database confirms it was saved.
+                            if (messageInput?.value.trim() === payload.new.message) {
+                                messageInput.value = "";
+                            }
+                        }
                     }
 
                 }

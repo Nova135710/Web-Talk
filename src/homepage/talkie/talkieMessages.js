@@ -71,9 +71,8 @@ export async function loadTalkieMessages(expectedNavigationVersion) {
         return;
     }
 
-    if (messages.length === 0) {
-        toggleResetBtn(true);
-    }
+    // The button starts disabled in the HTML, so set its state for both empty and saved history.
+    toggleResetBtn(messages.length === 0);
 
     const container = document.getElementById("message-container");
     if (!container) {
@@ -135,24 +134,52 @@ function appendTalkieMessageToContainer(container, msg) {
 
 const resetBtn = document.getElementById("btn-reset-talkie-chat");
 
-resetBtn.addEventListener("click", async () => {
-    const confirmDelete = confirm("Are you sure reset conversation with this AI?");
+if (resetBtn) {
+    resetBtn.addEventListener("click", async () => {
+        if (appState.currentConversationUuid !== "talkie-ai-assistant") return;
 
-    if (confirmDelete) {
-
-        const { error } = await supabaseClient
-            .from('talkie_messages')
-            .delete()
-            .eq('user_id', appState.currentUuid)
-
-        if (error) {
-            console.error("deleting error: ", error.message);
+        if (!appState.isMessageSentDone) {
+            showPopUp("Wait for Talkie to finish responding before resetting.");
             return;
         }
 
-        let container = document.getElementById("message-container");
-        container.textContent = "";
-        toggleResetBtn(true);
-        showPopUp("Reset Sucessfully");
-    }
-});
+        if (!appState.currentUuid) {
+            showPopUp("Sign in again before resetting Talkie history.");
+            return;
+        }
+
+        if (!confirm("Are you sure you want to reset your Talkie conversation?")) return;
+
+        const requestNavigationVersion = appState.navigationVersion;
+        resetBtn.disabled = true;
+
+        try {
+            const { error } = await supabaseClient
+                .from("talkie_messages")
+                .delete()
+                .eq("user_id", appState.currentUuid);
+
+            if (error) {
+                console.error("Failed to reset Talkie history:", error.message);
+                showPopUp("Failed to reset Talkie history. Please try again.");
+                resetBtn.disabled = false;
+                return;
+            }
+
+            if (
+                appState.currentConversationUuid === "talkie-ai-assistant" &&
+                appState.navigationVersion === requestNavigationVersion
+            ) {
+                const container = document.getElementById("message-container");
+                if (container) container.replaceChildren();
+                toggleResetBtn(true);
+            }
+
+            showPopUp("Talkie history reset.");
+        } catch (error) {
+            console.error("Could not reset Talkie history:", error);
+            showPopUp("Could not reset Talkie history. Please try again.");
+            resetBtn.disabled = false;
+        }
+    });
+}
