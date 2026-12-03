@@ -88,6 +88,16 @@ export function showEmptyChatPanel() {
         friendName.textContent = "Friend Name";
     }
 
+    const avatar = document.getElementById("top-area-profile");
+    if (avatar) {
+        const letter = document.createElement("span");
+        letter.className = "friend-first-letter";
+        letter.textContent = "?";
+        avatar.replaceChildren(letter);
+    }
+
+    setTalkieUi(false);
+
     appState.currentChatUuid = null;
     appState.currentChatUsername = "";
     appState.currentConversationUuid = null;

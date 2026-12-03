@@ -10,6 +10,10 @@
     --text-primary: #dee3e9;
 }
 
+#talkie-privacy-note {
+    color: lightgray;
+}
+
 span {
   pointer-events: none;
 }

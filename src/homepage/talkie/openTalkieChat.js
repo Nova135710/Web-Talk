@@ -1,6 +1,9 @@
 import { appState } from "../state/appState.js";
-import { showChatPanel } from "../chat/chatPanel.js";
-import { showChatsMobile } from "../chat/chatPanel.js";
+import {
+    setTalkieUi,
+    showChatPanel,
+    showChatsMobile
+} from "../chat/chatPanel.js";
 
 
 const chatList = document.getElementById("chat-list");
@@ -16,11 +19,15 @@ chatList.addEventListener("click", (event)=> {
 });
 
 export function openTalkieChat(updateHistory = true) {
+    appState.currentChatUuid = null;
+    appState.currentChatUsername = "Talkie (AI Assistant)";
     appState.currentConversationUuid = "talkie-ai-assistant";
 
     // empty the last conversation texts
-    let messageContainer = document.getElementById("message-container");
-    messageContainer.textContent = "";
+    const messageContainer = document.getElementById("message-container");
+    if (messageContainer) {
+        messageContainer.textContent = "";
+    }
 
 
     // stores a local navigation version if different with current dont load new message
@@ -63,40 +70,8 @@ export function openTalkieChat(updateHistory = true) {
 function updateConversationHeaderAndDisable() {
     // custom name for talkie ai header
     const friendName = document.getElementById("friend-name");
-    if (!friendName) {
-        return;
-    }
-    friendName.textContent = "Talkie (AI Assistant)";
-
-
-    let onlineStatusRemove = document.getElementById("online-icon");
-    let onlineStatusText = document.getElementById("friend-online-status");
-    // temporary disabled file sending for now needs rework similary to ai apps where u can send files and messages at the same time for the prompt to be processed
-    let btnMessageFile = document.getElementById("btn-message-files");
-    let messageFile = document.getElementById("message-files");
-
-    if (onlineStatusRemove && btnMessageFile && messageFile && onlineStatusText) {
-        onlineStatusRemove.style.display = "none";
-
-        onlineStatusText.textContent = "Before chatting with it please read our ";
-
-        const termsLink = document.createElement("a");
-        termsLink.href = "/terms.html";
-        termsLink.textContent = "terms";
-        termsLink.target = "_blank";
-        termsLink.rel = "noopener noreferrer";
-
-        const privacyLink = document.createElement("a");
-        privacyLink.href = "/privacy.html";
-        privacyLink.textContent = "privacy policy";
-        privacyLink.target = "_blank";
-        privacyLink.rel = "noopener noreferrer";
-
-        onlineStatusText.append(termsLink, " and ", privacyLink);
-
-
-        btnMessageFile.style.display = "none";
-        messageFile.style.display = "none";
+    if (friendName) {
+        friendName.textContent = "Talkie (AI Assistant)";
     }
 
     setTalkieUi(true);

@@ -37,22 +37,6 @@ if (talkieToggle) {
                 // empty chat panel pc version
                 showEmptyChatPanel();
 
-                // the html elements not used in the ai assistant chat
-                let onlineStatusRemove = document.getElementById("friend-container");
-                let btnMessageFile = document.getElementById("btn-message-files");
-                let messageFile = document.getElementById("message-files");
-
-                if (onlineStatusRemove && onlineStatusRemove.style.display === "none" &&
-                    btnMessageFile && btnMessageFile.style.display === "none" &&
-                    messageFile && messageFile.style.display === "none") {
-
-                    onlineStatusRemove.style.display = "";
-                    btnMessageFile.style.display = "";
-                    messageFile.style.display = "";
-                }
-
-
-
                 // increments the navigation version
                 appState.navigationVersion++;
 

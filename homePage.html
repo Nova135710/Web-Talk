@@ -136,7 +136,7 @@
                         <input type="text" id="email" readonly class="input-field"><br><br>
 
                         <label for="username" class="subtitle">Username</label>
-                        <input type="text" id="username" readonly autocomplete="off" class="input-field"><br><br>
+                        <input type="text" id="username" maxlength="30" readonly autocomplete="off" class="input-field"><br><br>
 
                         <button type="button" class="btn btn-primary" id="btn-change-username">Change Username</button>
                         <button type="button" class="btn btn-outline-danger" disabled
@@ -194,19 +194,27 @@
                             <div id="friend-container">
                                 <div id="online-icon"></div>
                                 <p id="friend-online-status">Online Status</p>
-                                <div id="talkie-privacy-note" hidden>
-                                    Before chatting, please read our
-                                    <a href="/terms.html" target="_blank" rel="noopener noreferrer">terms</a>
-                                    and
-                                    <a href="/privacy.html" target="_blank" rel="noopener noreferrer">privacy
-                                        policy</a>.
-                                </div>
                             </div>
                         </div>
 
                     </div>
                     <button type="button" class="btn btn-secondary" id="btn-close-chat" title="Close Chat">
                         <i class="bi bi-x-lg"></i>
+                    </button>
+                    <div id="talkie-privacy-note" hidden>
+                        Before chatting, please read our
+                        <a href="/terms.html" target="_blank" rel="noopener noreferrer">terms</a>
+                        and
+                        <a href="/privacy.html" target="_blank" rel="noopener noreferrer">privacy policy</a>.
+                    </div>
+                    <button
+                        type="button"
+                        class="btn btn-outline-warning"
+                        id="btn-reset-talkie-chat"
+                        title="Reset will be available after Talkie history is saved."
+                        hidden
+                        disabled>
+                        Reset
                     </button>
                 </div>
 
@@ -260,10 +268,6 @@
 
                 <div class="bottom-area border-top">
                     <div class="user-chat">
-
-                        <!-- <button type="button" class="btn btn-primary">
-                                Reset Chat
-                            </button> -->
 
                         <button type="button" class="btn btn-primary" id="btn-message-files">
                             <i class="bi bi-paperclip"></i>
