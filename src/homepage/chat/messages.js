@@ -1,6 +1,7 @@
 import { supabaseClient } from "../../config/supabaseClient.js";
 import { appState } from "../state/appState.js";
 import { showPopUp } from "../ui/popUp.js";
+import { sendTalkieMessage } from "../talkie/sendTalkieMessages.js";
 
 // check if the currently chatting user is active if not it acts as safety guard to disable chat or send file on the chat
 export async function isUserActive(userId) {
@@ -19,8 +20,9 @@ export async function isUserActive(userId) {
 
 // when user clicks sends 
 export async function sendMessage() {
+
     if (appState.currentConversationUuid === "talkie-ai-assistant") {
-        showPopUp("Talkie messaging is not connected yet.");
+        sendTalkieMessage();
         return;
     }
 

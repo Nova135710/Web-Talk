@@ -4,6 +4,8 @@ import {
     showChatPanel,
     showChatsMobile
 } from "../chat/chatPanel.js";
+import { subscribeToTalkieRealtime } from "../realtime/channels.js";
+import { loadTalkieMessages } from "./talkieMessages.js";
 
 
 const chatList = document.getElementById("chat-list");
@@ -18,7 +20,7 @@ chatList.addEventListener("click", (event)=> {
     openTalkieChat();
 });
 
-export function openTalkieChat(updateHistory = true) {
+export async function openTalkieChat(updateHistory = true) {
     appState.currentChatUuid = null;
     appState.currentChatUsername = "Talkie (AI Assistant)";
     appState.currentConversationUuid = "talkie-ai-assistant";
@@ -51,20 +53,20 @@ export function openTalkieChat(updateHistory = true) {
     }
 
     // subcribe to realtime here
+    await subscribeToTalkieRealtime(appState.currentConversationUuid);
 
     // check if same if not same version do nothing
     if (currentNavigationVersion !== appState.navigationVersion) {
         return;
     }
 
-    // load message function here
+    await loadTalkieMessages(currentNavigationVersion);
 
     // check again
     if (currentNavigationVersion !== appState.navigationVersion) {
         return;
     }
 
-    // refresh friend presence here
 }
 
 function updateConversationHeaderAndDisable() {

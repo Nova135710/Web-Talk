@@ -169,3 +169,18 @@ npx supabase db diff --remote --schema public,storage
 npx supabase link --project-ref <new-project-ref>
 npx supabase db push --remote
 ```
+
+### setting up talkie AI
+```
+npm install --save-dev supabase
+```
+
+### (via supabase edge functions)
+```
+npx supabase functions new talkie
+```
+
+### (change some codes anre redeploys the current test function to supabase)
+```
+npx supabase functions deploy talkie
+```
