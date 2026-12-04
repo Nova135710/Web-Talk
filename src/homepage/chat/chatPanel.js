@@ -8,9 +8,32 @@ export function updateCurrentConversationHeader() {
         return;
     }
 
+    // capitilize first letter and adds the rest
     const displayName = appState.currentChatUsername ? appState.currentChatUsername.charAt(0).toUpperCase() + appState.currentChatUsername.slice(1): "Friend Name";
 
     friendName.textContent = displayName;
+
+    const avatar = document.getElementById("top-area-profile");
+    if (avatar) {
+        const letter = document.createElement("span");
+        letter.className = "friend-first-letter";
+        letter.textContent = appState.currentChatUsername?.[0]?.toUpperCase() || "?";
+        avatar.replaceChildren(letter);
+    }
+
+    setTalkieUi(false);
+}
+
+export function setTalkieUi(isTalkie) {
+    const notice = document.getElementById("talkie-privacy-note");
+    const friendContainer = document.getElementById("friend-container");
+    const fileButton = document.getElementById("btn-message-files");
+    const resetButton = document.getElementById("btn-reset-talkie-chat");
+
+    if (notice) notice.hidden = !isTalkie;
+    if (friendContainer) friendContainer.hidden = isTalkie;
+    if (fileButton) fileButton.hidden = isTalkie;
+    if (resetButton) resetButton.hidden = !isTalkie;
 }
 
 // shows and updates the ui to open the chat ui
@@ -64,6 +87,16 @@ export function showEmptyChatPanel() {
     if (friendName) {
         friendName.textContent = "Friend Name";
     }
+
+    const avatar = document.getElementById("top-area-profile");
+    if (avatar) {
+        const letter = document.createElement("span");
+        letter.className = "friend-first-letter";
+        letter.textContent = "?";
+        avatar.replaceChildren(letter);
+    }
+
+    setTalkieUi(false);
 
     appState.currentChatUuid = null;
     appState.currentChatUsername = "";

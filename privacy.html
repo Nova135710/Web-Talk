@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Privacy policy</title>
+
+    <link rel="manifest" href="/site.webmanifest">
+    <link rel="icon" type="image/x-icon" href="./images/favicon_io/favicon.ico">
+
+    <link rel="stylesheet" href="./node_modules/bootstrap/dist/css/bootstrap.css">
+    <link rel="stylesheet" href="./css/termsPrivacy.css">
+    <link rel="stylesheet" href="./node_modules/bootstrap-icons/font/bootstrap-icons.css">
+</head>
+<body>
+     <header>
+        <h2>
+            <span>WebTalk</span>
+            <i class="bi bi-chat-dots-fill"></i>
+        </h2>
+        <p>Connect and chat with friends</p>
+    </header>
+    
+    <div class="parent">
+        <div class="content">
+            <h2>
+                <i class="bi bi-shield-lock"></i>
+                <span>Privacy policy</span>
+            </h2>
+            <p>Last updated: December 3, 2026</p>
+
+            <ol>
+                <li><strong>Who operates WebTalk:</strong> WebTalk is a self-learning project operated from the Philippines. This notice describes information handled when you use the service.</li>
+                <li><strong>Information handled:</strong> This may include your email, username, profile details, online status, friend-chat messages and files, saved Talkie prompts and replies, and information you submit in support or account-deactivation requests. Sign-in providers and anti-bot tools may also process information needed for authentication and security. The Talkie-disable preference is saved in your browser rather than synced to your account.</li>
+                <li><strong>How information is used:</strong> Information is used to create and manage accounts, deliver messages and files, show online status, respond to support or deactivation requests, provide Talkie replies, protect the service, and understand page usage. We process it as needed to provide the service you request, with your consent where required, to protect the service, or to meet legal obligations.</li>
+                <li><strong>Service providers:</strong> Supabase provides sign-in, database, and file storage; Google provides Google sign-in and the Gemini API currently used by Talkie; Cloudflare Turnstile helps protect sign-in and registration; and Vercel hosts the site and provides page-view analytics. These providers process information as needed to provide their services. Their own privacy notices also apply.</li>
+                <li><strong>Messages and files:</strong> Messages and files can be seen by their intended recipients and may be accessible to the project operator for maintenance. They are not end-to-end encrypted. Avoid sending information you need to keep confidential. WebTalk does not sell personal information.</li>
+                <li><strong>Browser storage:</strong> WebTalk uses browser storage to maintain sign-in and save preferences, and a service worker may cache app files for offline loading. Cloudflare Turnstile may use browser signals for bot protection.</li>
+                <li><strong>Retention and deletion:</strong> Information is kept for as long as needed to operate the service, meet applicable obligations, and handle requests. Deactivating an account does not delete its profile, messages, or files. The Talkie Reset control deletes that user's saved Talkie conversation history. In friend chats, a user can delete messages they sent; deleting a message also deletes its attached file. To request deletion of account information, contact us. We will explain if any information must be retained for a legal or security reason.</li>
+                <li><strong>Your privacy rights:</strong> Under applicable law, including the Philippines' <a href="https://privacy.gov.ph/data-privacy-act/" target="_blank" rel="noopener noreferrer">Data Privacy Act of 2012</a>, you may have rights to be informed, access or correct information, object to processing, withdraw consent where applicable, request blocking or erasure, request data portability, and seek redress or lodge a complaint as provided by law. You may also contact the <a href="https://privacy.gov.ph/" target="_blank" rel="noopener noreferrer">National Privacy Commission</a>. Contact us first so we can respond to your request.</li>
+                <li><strong>Age:</strong> WebTalk is intended for people aged 18 or older. Do not use the service if you are under 18.</li>
+                <li><strong>Talkie (AI Assistant):</strong> Talkie currently provides an optional text-based assistant conversation. When you use it, WebTalk sends your prompt and saved Talkie conversation history to Google's Gemini API to generate a reply, and stores the prompt and reply in Supabase. The current implementation does not send friend-chat history or chat files to Gemini, and does not support sending photos to Talkie or summarizing friend chats. Google's handling of API inputs and outputs depends on its current terms and the API tier used. Under Google's terms for its free or unpaid API tier, prompts and responses may be used to provide, improve, and develop Google products, and human reviewers may read or process that content. Google advises against submitting personal, sensitive, or confidential information to its unpaid services. Review Google's current <a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noopener noreferrer">Gemini API Additional Terms</a> and <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>. Sending photos to Talkie and summarizing selected friend-chat content are planned future features, not available now. If introduced, the relevant images or messages and the context needed for the feature may be sent to Gemini, and this notice will be updated.</li>
+                <li><strong>Updates and contact:</strong> This notice may change as the project changes. For privacy questions, requests, or concerns, email <a href="mailto:jobparado13@gmail.com">jobparado13@gmail.com</a>. The date above shows when this notice was last updated.</li>
+            </ol>
+
+            <hr>
+            
+            <div>
+                <p>Already have an account? <a href="/index.html" class="anchor-link">Log in</a></p>
+                <p>New to WebTalk? <a href="/create.html" class="anchor-link">Create an account</a></p>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- <script src="./node_modules/bootstrap/dist/js/bootstrap.js"></script> -->
+
+    <script type="module" src="./src/analytics/vercel.js"></script>
+    <script type="module" src="./src/pwa/pwa.js"></script>
+</body>
+</html>

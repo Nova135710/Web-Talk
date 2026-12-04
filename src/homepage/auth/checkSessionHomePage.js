@@ -35,7 +35,7 @@ export async function checkUserSession(appState, LOGIN_PAGE_URL) {
 
     if (profile?.status === false) {
         await supabaseClient.auth.signOut();
-        alert("Account is currently Deactivated\n\nEmail: jobparado06@gmail.com with the subject Account Reactivation Webtalk for account to be active again");
+        alert("Account is currently Deactivated\n\nEmail: jobparado13@gmail.com with the subject Account Reactivation Webtalk for account to be active again");
         window.location.replace(LOGIN_PAGE_URL);
         return null;
     }

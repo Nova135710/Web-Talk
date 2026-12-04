@@ -11,6 +11,7 @@ export async function cleanupRealtimeChannels() {
         ["friends", appState.friendsChannel],
         ["message", appState.messageChannel],
         ["presence", appState.presenceChannel],
+        ["talkieMessages", appState.talkieMessagesChannel],
     ];
 
     
@@ -27,6 +28,7 @@ export async function cleanupRealtimeChannels() {
     if (appState.friendsChannel === channelEntries[1][1]) appState.friendsChannel = null;
     if (appState.messageChannel === channelEntries[2][1]) appState.messageChannel = null;
     if (appState.presenceChannel === channelEntries[3][1]) appState.presenceChannel = null;
+    if (appState.talkieMessagesChannel === channelEntries[4][1]) appState.talkieMessagesChannel = null;
 
     console.log("realtime channels is cleaned");
 }

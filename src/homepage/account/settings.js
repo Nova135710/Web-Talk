@@ -3,9 +3,60 @@ import { appState } from "../state/appState.js";
 import { showPopUp } from "../ui/popUp.js";
 import { cleanupRealtimeChannels } from "../realtime/realTimeClean.js";
 import { loadCurrentUserProfile } from "../profile/loadProfile.js";
+import { displayTalkie, hideTalkie } from "../ui/friendLists.js";
+import {
+    backButtonMobile,
+    showEmptyChatPanel,
+} from "../chat/chatPanel.js";
 
 // a username variable holder to prent multiple username update
 let isUpdatingUsername = false;
+
+// the toggle element and the saved prerference on localStorage
+const talkieToggle = document.getElementById("disableNova");
+const savedSetting = localStorage.getItem('novaDisabled');
+
+// sets a value in appState to decide
+appState.isTalkieDisabled = savedSetting === "true";
+
+if (talkieToggle) {
+    // changed the state of toggle based on the current preference
+    talkieToggle.checked = appState.isTalkieDisabled;
+
+    talkieToggle.addEventListener("change", (event) => {
+        // sets appState and localStorage value once its checked based on the current event
+        appState.isTalkieDisabled = event.currentTarget.checked;
+        localStorage.setItem("novaDisabled", String(appState.isTalkieDisabled));
+
+        if (appState.isTalkieDisabled === false) {
+            displayTalkie();
+        } else if (appState.isTalkieDisabled === true) {
+            hideTalkie();
+            if (appState.currentConversationUuid === "talkie-ai-assistant") {
+                showPopUp("Talkie AI is disabled, closing chat now...");
+                // empty chat panel pc version
+                showEmptyChatPanel();
+
+                // increments the navigation version
+                appState.navigationVersion++;
+
+                // the new url defined as var const
+                const url = new URL(window.location.href);
+
+                // modify the url var deletes the entire chat url in window
+                url.searchParams.delete("chat");
+
+                // push the actual values as now empty
+                history.pushState({}, "", url)
+
+                if (appState.isMobile) {
+                    // empty chat panel mobile
+                    backButtonMobile();
+                }
+            }
+        }
+    });
+}
 
 // contact settings
 const contactBtn = document.getElementById("btn-contact-support");
@@ -120,7 +171,7 @@ if (deletetBtn) {
 
         logOut();
         console.log("account deactivated");
-        alert("Submitted, Account is now Deactivated\n\nEmail: jobparado06@gmail.com with the subject Account Reactivation Webtalk for account to be active again");
+        alert("Submitted, Account is now Deactivated\n\nEmail: jobparado13@gmail.com with the subject Account Reactivation Webtalk for account to be active again");
     });
 };
 

@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -51,8 +52,8 @@
             <div class="tab-content is-visible" data-tab-content="chats">
                 <h3 class="bold-text">Chats</h3>
                 <p class="subtitle">Your conversations with friends</p>
-                <input id="chat-search-input" class="form-control current-chat-search" type="text" placeholder="Search Contacts"
-                    aria-label="default input example" autocomplete="off">
+                <input id="chat-search-input" class="form-control current-chat-search" type="text"
+                    placeholder="Search Contacts" aria-label="default input example" autocomplete="off">
 
                 <div class="friend-list-container">
                     <ul class="list-group list-group-flush" id="chat-list">
@@ -66,7 +67,7 @@
 
 
 
-                            <!-- current chat list DOM layout
+                        <!-- current chat list DOM layout
                              
                                 <li class="list-group-item d-flex justify-content-between align-items-center current-chat">
                                 <div class="d-flex align-items-center gap-2">
@@ -85,7 +86,7 @@
                     </ul>
                 </div>
             </div>
-        
+
 
             <div class="tab-content" data-tab-content="friends">
                 <div>
@@ -103,8 +104,8 @@
 
                 <div class="friends-list-spacing-3">
                     <p> Add Friends</p>
-                    <input id="friends-search-input" class="form-control search-new-friends" type="text" placeholder="Search For Friends to add"
-                        aria-label="default input example" autocomplete="off">
+                    <input id="friends-search-input" class="form-control search-new-friends" type="text"
+                        placeholder="Search For Friends to add" aria-label="default input example" autocomplete="off">
                     <div class="friend-list-container" id="friend-list-container3">
                         <ul class="list-group list-group-flush" id="search-results">
 
@@ -135,24 +136,35 @@
                         <input type="text" id="email" readonly class="input-field"><br><br>
 
                         <label for="username" class="subtitle">Username</label>
-                        <input type="text" id="username" readonly autocomplete="off" class="input-field"><br><br>
+                        <input type="text" id="username" maxlength="30" readonly autocomplete="off" class="input-field"><br><br>
 
                         <button type="button" class="btn btn-primary" id="btn-change-username">Change Username</button>
-                        <button type="button" class="btn btn-outline-danger" disabled id="btn-discard-changes">Discard</button><br><br>
+                        <button type="button" class="btn btn-outline-danger" disabled
+                            id="btn-discard-changes">Discard</button><br><br>
                         <button type="button" class="btn btn-success" disabled id="btn-apply-changes">Apply</button>
                     </div>
 
                     <div class="account-field">
                         <h3 class="bold-text">Support</h3>
+                        <p>Our <a href="/terms.html" target="_blank">Terms</a> and <a href="/privacy.html"
+                                target="_blank">Privacy Policy</a></p>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" role="switch" id="disableNova">
+                            <label class="form-check-label" for="disableNova" style="font-size: 16px;">Disable Talkie
+                                (AI assistant)</label>
+                        </div>
                         <p class="subtitle">Need help? Send us a message.</p>
-                        <button type="button" class="btn btn-outline-info" id="btn-contact-support">Contact Support</button>
+                        <button type="button" class="btn btn-outline-info" id="btn-contact-support">Contact
+                            Support</button>
                     </div>
 
                     <div class="account-field">
                         <h3 class="bold-text">Danger zone</h3>
-                        <button type="button" class="btn btn-outline-danger" id="btn-request-deletion">Request Account Deactivation</button><br><br>
+                        <button type="button" class="btn btn-outline-danger" id="btn-request-deletion">Request Account
+                            Deactivation</button><br><br>
                         <div>
-                            <button type="button" class="btn btn-secondary settings-logout" id="btn-logout">Log Out</button>
+                            <button type="button" class="btn btn-secondary settings-logout" id="btn-logout">Log
+                                Out</button>
                         </div>
                     </div>
 
@@ -188,6 +200,21 @@
                     </div>
                     <button type="button" class="btn btn-secondary" id="btn-close-chat" title="Close Chat">
                         <i class="bi bi-x-lg"></i>
+                    </button>
+                    <div id="talkie-privacy-note" hidden>
+                        Before chatting, please read our
+                        <a href="/terms.html" target="_blank" rel="noopener noreferrer">terms</a>
+                        and
+                        <a href="/privacy.html" target="_blank" rel="noopener noreferrer">privacy policy</a>.
+                    </div>
+                    <button
+                        type="button"
+                        class="btn btn-outline-warning"
+                        id="btn-reset-talkie-chat"
+                        title="Reset will be available after Talkie history is saved."
+                        hidden
+                        disabled>
+                        Reset
                     </button>
                 </div>
 
@@ -237,33 +264,35 @@
                     </div> -->
 
                 </div>
-                
+
 
                 <div class="bottom-area border-top">
-                        <div class="user-chat">
+                    <div class="user-chat">
 
-                            <button type="button" class="btn btn-primary" id="btn-message-files">
-                                <i class="bi bi-paperclip"></i>
-                            </button>
-                            
-                            <!-- accept only supported message type -->
+                        <button type="button" class="btn btn-primary" id="btn-message-files">
+                            <i class="bi bi-paperclip"></i>
+                        </button>
 
-                            <!-- multiple tag helps accepts mutiple files -->
-                            <input multiple type="file" id="message-files" hidden accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.csv,.ppt,.pptx,.txt,.rtf,.pages,.numbers,.key">
-                                
-                            <textarea rows="2" class="form-control chat-text-area"  placeholder="Type a message..." aria-label="Message input" id="user-message" autocomplete="off"></textarea>
+                        <!-- accept only supported message type -->
 
-                            <button type="button" class="btn btn-primary" id="btn-send-message">     
-                                <i class="bi bi-send"></i>
-                            </button>
-                            
-                        </div>
+                        <!-- multiple tag helps accepts mutiple files -->
+                        <input multiple type="file" id="message-files" hidden
+                            accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.csv,.ppt,.pptx,.txt,.rtf,.pages,.numbers,.key">
+
+                        <textarea rows="2" class="form-control chat-text-area" placeholder="Type a message..."
+                            aria-label="Message input" id="user-message" autocomplete="off"></textarea>
+
+                        <button type="button" class="btn btn-primary" id="btn-send-message">
+                            <i class="bi bi-send"></i>
+                        </button>
+
                     </div>
-
                 </div>
-            </div>
 
+            </div>
         </div>
+
+    </div>
 
     </div>
     <!-- <script src="./node_modules/bootstrap/dist/js/bootstrap.js"></script> -->
@@ -273,8 +302,11 @@
 
     <script type="module" src="./src/homepage/main.js"></script>
     <script type="module" src="./src/homepage/account/settings.js"></script>
-    
+
     <script type="module" src="./src/homepage/ui/tabs.js"></script>
     <script type="module" src="./src/homepage/online_status/userStatus.js"></script>
+
+    <script type="module" src="./src/homepage/talkie/openTalkieChat.js"></script>
 </body>
+
 </html>

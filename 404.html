@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Page not found | WebTalk</title>
+
+    <!-- tells search engines not to list this error page -->
+    <meta name="robots" content="noindex">
+
+    <link rel="manifest" href="/site.webmanifest">
+    <link rel="icon" type="image/x-icon" href="./images/favicon_io/favicon.ico">
+
+    <!-- same stylesheets as your other pages, so it looks the same -->
+    <link rel="stylesheet" href="./node_modules/bootstrap/dist/css/bootstrap.css">
+    <link rel="stylesheet" href="./css/LoginCreate.css">
+    <link rel="stylesheet" href="./node_modules/bootstrap-icons/font/bootstrap-icons.css">
+</head>
+<body>
+    <header>
+        <h2>
+            <span>WebTalk</span>
+            <i class="bi bi-chat-dots-fill"></i>
+        </h2>
+        <p>Connect and chat with friends</p>
+    </header>
+
+    <div class="parent">
+        <div class="content text-center">
+            <h2>
+                <i class="bi bi-compass"></i>
+                <span>Page not found</span>
+            </h2>
+            <p>Error 404</p>
+
+            <p>We couldn't find the page you're looking for. It may have been moved or deleted, or the link may be mistyped.</p>
+
+            <!-- a normal link styled as a button; no JavaScript needed on this page -->
+            <a href="/index.html" class="btn btn-primary btn-submit mt-3">Back to home</a>
+        </div>
+    </div>
+
+    <!-- intentionally NO session.js, pwa.js or other scripts: this page is plain HTML and works whether you're logged in or not -->
+</body>
+</html>

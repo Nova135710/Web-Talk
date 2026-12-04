@@ -108,7 +108,8 @@ export function bindChatButtons() {
         // open chat if the main button was not clicked so theres 2 way to open it
         const clickedRow = event.target.closest("li.current-chat");
 
-        if (!clickedRow) {
+        // disables and disconenct talkie to friends button chat
+        if (!clickedRow || clickedRow.id === "talkie-chat-item") {
             return;
         }
 

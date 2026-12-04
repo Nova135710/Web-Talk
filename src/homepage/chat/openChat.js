@@ -18,7 +18,6 @@ export async function message(
     // just default if not provided
     updateHistory = true)
 {
-
     // stores a local navigation version if different with current dont load new message
     const currentNavigationVersion = ++appState.navigationVersion;
 

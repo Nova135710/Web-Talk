@@ -25,6 +25,7 @@ export const appState = {
     friendsChannel: null,  // Listens for incoming, accepted, or canceled friend requests
     messageChannel: null,  // Listens for incoming messages in the currently open chat room
     presenceChannel: null, // Listens for online / offline status (dot indicator)
+    talkieMessagesChannel: null, // listens to the realtime event in the db
 
     // RESPONSIVE / SCREEN SIZE
     mediaQuery: window.matchMedia("(max-width: 768px)"), // Browser watcher checking if screen is phone-sized (<= 768px)
@@ -33,4 +34,7 @@ export const appState = {
     // prevents sending multiple messages and files at the same time where the current request is not yet done
     isMessageSentDone: true,
     isFileSentDone: true,
+
+    // User preference to disable AI to appear on main chat
+    isTalkieDisabled: false,
 }

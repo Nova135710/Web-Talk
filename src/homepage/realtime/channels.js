@@ -4,7 +4,7 @@ import {
     showEmptyChatPanel,
     updateCurrentConversationHeader
 } from "../chat/chatPanel.js";
-import { loadMessage, appendMessage } from "../chat/messages.js";
+import { appendMessage } from "../chat/messages.js";
 import {
     loadFriendRequests,
     loadUsers,
@@ -14,6 +14,7 @@ import { loadCurrentUserProfile } from "../profile/loadProfile.js";
 import { appState } from "../state/appState.js";
 import { displaySearchResults } from "../ui/friendLists.js";
 import { showPopUp } from "../ui/popUp.js";
+import { appendTalkieMessage, toggleResetBtn } from "../talkie/talkieMessages.js";
 
 
 // starts the live updates in both profile live updates and friends last updates
@@ -45,7 +46,7 @@ export function startLiveUpdates(searchInput) {
         )
         .subscribe();
 
-    
+
     appState.friendsChannel = supabaseClient
         .channel("friends-live-updates")
         .on(
@@ -58,17 +59,23 @@ export function startLiveUpdates(searchInput) {
             }
         )
         .subscribe();
-    
+
     console.log("start live updates is called");
 }
 
 export async function subscribeToMessages(conversationUuid) {
     appState.messageSubscriptionTask = appState.messageSubscriptionTask.then(async () => {
         const previousChannel = appState.messageChannel;
+        const previousTalkieChannel = appState.talkieMessagesChannel;
         appState.messageChannel = null;
+        appState.talkieMessagesChannel = null;
 
         if (previousChannel) {
             await supabaseClient.removeChannel(previousChannel);
+        }
+
+        if (previousTalkieChannel) {
+            await supabaseClient.removeChannel(previousTalkieChannel);
         }
 
         if (appState.realtimeCleanupStarted || conversationUuid !== appState.currentConversationUuid) {
@@ -98,7 +105,7 @@ export async function subscribeToMessages(conversationUuid) {
                         await appendMessage(payload.new);
                     }
 
-                    if(payload.eventType === "DELETE") {
+                    if (payload.eventType === "DELETE") {
                         const deletedElement = document.querySelector(`[data-message-id="${payload.old.id}"]`);
                         deletedElement?.remove();
                     }
@@ -107,6 +114,75 @@ export async function subscribeToMessages(conversationUuid) {
             .subscribe();
 
         appState.messageChannel = newChannel;
+    });
+
+    await appState.messageSubscriptionTask;
+}
+
+export async function subscribeToTalkieRealtime(conversationUuid) {
+    appState.messageSubscriptionTask = appState.messageSubscriptionTask.then(async () => {
+
+        const previousMessageChannel = appState.messageChannel;
+        const previousTalkieChannel = appState.talkieMessagesChannel;
+
+        appState.messageChannel = null;
+        appState.talkieMessagesChannel = null;
+
+        if (previousMessageChannel) {
+            await supabaseClient.removeChannel(previousMessageChannel);
+        }
+
+        if (previousTalkieChannel) {
+            await supabaseClient.removeChannel(previousTalkieChannel);
+        }
+
+
+        if (
+            appState.realtimeCleanupStarted ||
+            !appState.currentUuid ||
+            conversationUuid !== appState.currentConversationUuid
+        ) {
+            return;
+        }
+
+        const newChannel = supabaseClient
+            .channel(`chat-${conversationUuid}`)
+            .on(
+                "postgres_changes",
+                {
+                    event: "*",
+                    schema: "public",
+                    table: "talkie_messages",
+                    filter: `user_id=eq.${appState.currentUuid}`
+                },
+                // changes
+                async (payload) => {
+                    console.log("Change detected:", payload.eventType);
+
+                    // safety
+                    if (conversationUuid !== appState.currentConversationUuid) {
+                        return;
+                    }
+
+                    if (payload.eventType === "INSERT") {
+                        appendTalkieMessage(payload.new);
+                        toggleResetBtn(false);
+
+                        if (payload.new.role === "user") {
+                            const messageInput = document.getElementById("user-message");
+
+                            // Clear the submitted draft after the database confirms it was saved.
+                            if (messageInput?.value.trim() === payload.new.message) {
+                                messageInput.value = "";
+                            }
+                        }
+                    }
+
+                }
+            )
+            .subscribe();
+
+        appState.talkieMessagesChannel = newChannel;
     });
 
     await appState.messageSubscriptionTask;
@@ -224,7 +300,7 @@ async function checkFriendStatus() {
         showPopUp("This chat is no longer available.");
         showEmptyChatPanel();
 
-        if(appState.isMobile) {
+        if (appState.isMobile) {
             backButtonMobile();
         }
     }
