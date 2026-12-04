@@ -32,8 +32,12 @@ WebTalk/
 ├─ public/                      # Static files like favicons
 ├─ src/                         # Main code of core functions of website
 ├─ supabase/                              # Supabase CLI config, schema migrations, and helper SQL scripts
+│  ├─ functions/
+│  │  └─ talkie/
+│  │     └─ index.ts
 │  ├─ migrations/                         
-│  │  └─ 20261129072157_remote_schema.sql # Single consolidated schema (tables, indexes, hardened RLS, keepalive, storage bucket & policies)
+│  │  ├─ 20261129072157_remote_schema.sql # Single consolidated schema (tables, indexes, hardened RLS, keepalive, storage bucket & policies)
+│  │  └─ 20261203131915_remote_schema.sql
 │  ├─ scripts/                            # Manual SQL Editor scripts (not auto-run as migrations)
 │  │  ├─ rls_preflight.sql                # Read-only data check before applying RLS hardening
 │  │  ├─ rls_selftest.sql                 # Read-only RLS security test suite (rolls back all test actions)
@@ -89,6 +93,10 @@ src/
       │  └─ realTimeClean.js    # Cleanup function to stop receiving realtime changes
       ├─ state/                 
       │  └─ appState.js         # Control and hold the main values of the current user stats
+      ├─ talkie/
+      │  ├─ openTalkieChat.js
+      │  ├─ sendTalkieMessages.js
+      │  └─ talkieMessages.js
       └─ ui/                    
          ├─ friendLists.js      # Displays friendList via DOM
          ├─ popUp.js            # PopUp display with DOM
@@ -170,12 +178,12 @@ npx supabase link --project-ref <new-project-ref>
 npx supabase db push --remote
 ```
 
-### setting up talkie AI
+### setting up talkie AI (needed npm)
 ```
 npm install --save-dev supabase
 ```
 
-### (via supabase edge functions)
+### (set up a supabase edge functions)
 ```
 npx supabase functions new talkie
 ```
