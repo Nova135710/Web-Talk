@@ -32,25 +32,25 @@ span {
     opacity: 1;
 }
 
-.search-new-friends {
+body .search-new-friends {
     background: var(--bg-elevated);
     border: 1px solid var(--border-subtle);
     color: var(--text-primary);
 }
-.search-new-friends:focus {
+body .search-new-friends:focus {
     background: var(--bg-elevated);
     border: 1px solid var(--border-subtle);
     color: var(--text-primary);
 }
 
-.input-field {
+body .input-field {
     background: var(--bg-elevated);
     border: 1px solid var(--border-subtle);
     color: var(--text-primary);
     padding: 0.6rem 0.75rem;
     border-radius: 8px;
 }
-.input-field:focus {
+body .input-field:focus {
     background: var(--bg-elevated);
     border: 1px solid var(--border-subtle);
     color: var(--text-primary);
@@ -60,35 +60,38 @@ hr {
     color: white;
 }
 
-.chat-text-area {
+body .chat-text-area {
     background: var(--bg-elevated);
     border: 1px solid var(--border-subtle);
     color: var(--text-primary);
 }
-.chat-text-area:focus {
-    background: var(--bg-elevated);
-    border: 1px solid var(--border-subtle);
-    color: var(--text-primary);
-}
-
-.current-chat-search {
-    background: var(--bg-elevated);
-    border: 1px solid var(--border-subtle);
-    color: var(--text-primary);
-}
-.current-chat-search:focus {
+body .chat-text-area:focus {
     background: var(--bg-elevated);
     border: 1px solid var(--border-subtle);
     color: var(--text-primary);
 }
 
 
-.current-chat {
+body .current-chat-search {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-primary);
+}
+body .current-chat-search:focus {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-primary);
+}
+
+
+#chat-list .current-chat {
     background-color: var(--background-color2);
     cursor: pointer;
     transition: background-color 0.15s ease;
 }
-.current-friends, .add-friends, .friend-requests {
+.friend-list-container .current-friends,
+.friend-list-container .add-friends,
+.friend-list-container .friend-requests {
     background-color: var(--background-color2);
     color: var(--text-primary);
 }
