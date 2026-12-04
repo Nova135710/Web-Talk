@@ -126,6 +126,25 @@ body .current-chat-search:focus {
     padding: 15px;
 }
 
+.account-row {
+    display: grid;
+    grid-template-columns: 84px minmax(0, 1fr);
+    align-items: center;
+    column-gap: 8px;
+    margin-bottom: 16px;
+}
+
+.account-row label {
+    display: block;
+    margin: 0;
+}
+
+.account-row .input-field {
+    width: 100%;
+    max-width: 220px;
+    min-width: 0;
+}
+
 .form-field {
     display: flex;
     align-items: center;
