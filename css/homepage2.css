@@ -18,16 +18,9 @@ span {
   pointer-events: none;
 }
 
-.current-chat-search::placeholder {
-    color: var(--paragraph-color);
-    opacity: 1;
-}
-.chat-text-area::placeholder {
-  color: var(--paragraph-color);
-  opacity: 1;
-}
-
-.search-new-friends::placeholder {
+body .current-chat-search::placeholder,
+body .chat-text-area::placeholder,
+body .search-new-friends::placeholder {
     color: var(--paragraph-color);
     opacity: 1;
 }
@@ -82,8 +75,6 @@ body .current-chat-search:focus {
     border: 1px solid var(--border-subtle);
     color: var(--text-primary);
 }
-
-
 #chat-list .current-chat {
     background-color: var(--background-color2);
     cursor: pointer;
@@ -133,6 +124,25 @@ body .current-chat-search:focus {
     border: 1px solid rgb(92, 92, 92);
     border-radius: 15px;
     padding: 15px;
+}
+
+.account-row {
+    display: grid;
+    grid-template-columns: 84px minmax(0, 1fr);
+    align-items: center;
+    column-gap: 8px;
+    margin-bottom: 16px;
+}
+
+.account-row label {
+    display: block;
+    margin: 0;
+}
+
+.account-row .input-field {
+    width: 100%;
+    max-width: 220px;
+    min-width: 0;
 }
 
 .form-field {

@@ -6,7 +6,7 @@
 [![Supabase](https://img.shields.io/badge/Supabase-Backend-3ECF8E?logo=supabase&logoColor=white)](https://supabase.com)
 [![Bootstrap](https://img.shields.io/badge/Bootstrap-5-7952B3?logo=bootstrap&logoColor=white)](https://getbootstrap.com)
 
-Webtalk is a website realtime chat app on web one on one chat with your friends that supports file hanlding like images and videos and even files like pdf upload as message and also uses supabase realtime tracking for friends online.
+Webtalk is a website realtime chat app on web one on one chat with your friends that supports file hanlding like images and videos and even files like pdf upload as message and also uses supabase realtime tracking for friends online and also allows u to chat with an ai assistant and talks about how this website works.
 
 > [!WARNING]
 > New account creation is currently disabled in the Supabase project. The app is operating in **sign-in-only mode** for existing users. The registration page and code remain in the repository for later re-enablement.
@@ -17,7 +17,7 @@ Webtalk is a website realtime chat app on web one on one chat with your friends 
 | --- | --- |
 | Frontend | CSS, JavaScript (ES modules) |
 | Build tool | Vite 8 |
-| Backend | Supabase — Auth, Postgres, Realtime, Storage |
+| Backend | Supabase — Auth, Postgres, Realtime, Storage, Edge functions |
 | UI | Bootstrap 5, Bootstrap Icons |
 | Utilities | browser-image-compression |
 
@@ -34,7 +34,7 @@ WebTalk/
 ├─ supabase/                              # Supabase CLI config, schema migrations, and helper SQL scripts
 │  ├─ functions/
 │  │  └─ talkie/
-│  │     └─ index.ts
+│  │     └─ index.ts            # Authenticate user > validate message and active account > save user message > load that user's Talkie history > send history and system instructions to Gemini > save Gemini's reply > return both saved messages to the UI
 │  ├─ migrations/                         
 │  │  ├─ 20261129072157_remote_schema.sql # Single consolidated schema (tables, indexes, hardened RLS, keepalive, storage bucket & policies)
 │  │  └─ 20261203131915_remote_schema.sql
@@ -51,6 +51,9 @@ WebTalk/
 ├─ index.html                   # Login page
 ├─ forgot.html                  # Asks user which email wants resetting password
 ├─ reset.html                   # Reset password page setting a new one
+├─ terms.html                   # terms of webtalk 
+├─ privacy.html                 # privacy of webtalk
+├─ 404.html                     # custom page if page not found
 ├─ package-lock.json            # Rxact dependency tree versions for consisten installs
 ├─ package.json                 # Project metadata, scripts and high level dependencies
 ├─ vercel.json                  # Cleans the url like /homePage instead of /homePage.html
@@ -94,9 +97,9 @@ src/
       ├─ state/                 
       │  └─ appState.js         # Control and hold the main values of the current user stats
       ├─ talkie/
-      │  ├─ openTalkieChat.js
-      │  ├─ sendTalkieMessages.js
-      │  └─ talkieMessages.js
+      │  ├─ openTalkieChat.js     # handles  opening and the ui and state setup for talkie ai
+      │  ├─ sendTalkieMessages.js # includes main function of sending message to talkie and talks to supabase edge functions
+      │  └─ talkieMessages.js     # hanldles the ui like how each message should be displayed and reset chat function
       └─ ui/                    
          ├─ friendLists.js      # Displays friendList via DOM
          ├─ popUp.js            # PopUp display with DOM
@@ -131,8 +134,6 @@ Create a `.env.local` file in the project root:
 VITE_SUPABASE_URL=https://your-project.supabase.co
 
 VITE_SUPABASE_ANON_KEY=your-anon-key
-
-VITE_GEMENI_API=your-gemeni-api
 ```
 
 ### 3. Build for production
@@ -178,17 +179,12 @@ npx supabase link --project-ref <new-project-ref>
 npx supabase db push --remote
 ```
 
-### setting up talkie AI (needed npm)
-```
-npm install --save-dev supabase
-```
-
-### (set up a supabase edge functions)
+### Set up a supabase edge functions to hide api keys
 ```
 npx supabase functions new talkie
 ```
 
-### (change some codes anre redeploys the current test function to supabase)
+### Change some codes anre redeploys the current test function to supabase
 ```
 npx supabase functions deploy talkie
 ```
