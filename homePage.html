@@ -132,11 +132,15 @@
                     <div class="account-field">
                         <h3 class="bold-text">Account</h3>
 
-                        <label for="email" class="subtitle">Email</label>
-                        <input type="text" id="email" readonly class="input-field"><br><br>
+                        <div class="account-row">
+                            <label for="email" class="subtitle">Email</label>
+                            <input type="text" id="email" readonly class="input-field">
+                        </div>
 
-                        <label for="username" class="subtitle">Username</label>
-                        <input type="text" id="username" maxlength="30" readonly autocomplete="off" class="input-field"><br><br>
+                        <div class="account-row">
+                            <label for="username" class="subtitle">Username</label>
+                            <input type="text" id="username" maxlength="30" readonly autocomplete="off" class="input-field">
+                        </div>
 
                         <button type="button" class="btn btn-primary" id="btn-change-username">Change Username</button>
                         <button type="button" class="btn btn-outline-danger" disabled
