@@ -5,6 +5,14 @@ const btnLoginGoogle = document.getElementById("btn-login-google");
 
 if (btnLoginGoogle) {
   btnLoginGoogle.addEventListener("click", async () => {
+
+    // grabs the captcha token from the hidden input that turnstile auto creates in cloudflare
+    const captchaToken = document.querySelector('[name="cf-turnstile-response"]')?.value;
+
+    if (!captchaToken) {
+      alert("Please complete the CAPTCHA verification");
+      return;
+    }
     
     // the api for sign in sign up for google
     const { error } = await supabaseClient.auth.signInWithOAuth({
