@@ -12,7 +12,7 @@ import { withSupabase } from "@supabase/server";
 // Use publishable for Client-facing, key-validated endpoints
 // Use secret for Server-to-server, internal calls
 
-const model = "gemini-3.5-flash-lite";
+const model = "gemini-helium";
 
 const webTalkInstructions = `
 You are Talkie, a friendly general-purpose AI assistant built into WebTalk.
@@ -175,7 +175,12 @@ export default {
               parts: [{ text: webTalkInstructions }],
             },
             contents,
-            generationConfig: { maxOutputTokens: 512 },
+            generationConfig: {
+              maxOutputTokens: 1024,
+              thinkingConfig: {
+                thinkingLevel: "minimal",
+              },
+            },
           }),
         },
       );
